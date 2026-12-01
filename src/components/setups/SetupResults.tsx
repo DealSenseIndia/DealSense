@@ -515,11 +515,7 @@ export function SetupResults({
       )}
 
       {/* Action bar */}
-      <div className="relative mt-8 overflow-hidden rounded-card border border-emerald-900/20 bg-[linear-gradient(120deg,#052e22_0%,#064e3b_58%,#065f46_100%)] p-5 text-white shadow-lift sm:p-6">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-emerald-400/15 blur-3xl"
-        />
+      <div className="relative mt-8 overflow-hidden rounded-card border border-emerald-900/20 bottle p-5 text-white shadow-lift sm:p-6">
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-300/80">
@@ -621,7 +617,7 @@ function ScoreRing({ score }: { score: number | null }) {
   const r = 21;
   const c = 2 * Math.PI * r;
   const pct = score === null ? 0 : Math.max(0, Math.min(100, score));
-  const color = score === null ? "#94a3b8" : pct >= 70 ? "#10b981" : pct >= 50 ? "#0284c7" : "#d97706";
+  const color = score === null ? "#94a3b8" : pct >= 70 ? "#0b8f5e" : pct >= 50 ? "#0284c7" : "#d97706";
 
   return (
     <div className="relative grid h-[66px] w-[66px] shrink-0 place-items-center">

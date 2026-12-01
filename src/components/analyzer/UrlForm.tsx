@@ -62,7 +62,7 @@ export function UrlForm({
       >
         <div
           className={cn(
-            "nova-inner flex flex-col gap-2 rounded-[19px] p-2 transition-shadow focus-within:shadow-[0_0_0_4px_rgba(16,185,129,0.12)] sm:flex-row sm:items-center",
+            "nova-inner flex flex-col gap-2 rounded-[7px] p-2 transition-shadow focus-within:shadow-[0_0_0_4px_rgba(11,143,94,0.13)] sm:flex-row sm:items-center",
             size === "lg" ? "sm:min-h-[60px]" : "sm:min-h-[54px]",
           )}
         >

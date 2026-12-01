@@ -12,7 +12,9 @@ export function CtaBand() {
   return (
     <section className="py-14">
       <Container size="wide">
-        <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-[linear-gradient(135deg,#ECFDF5_0%,#D9F7E8_45%,#C6EFD9_100%)] shadow-card dark:bg-[linear-gradient(135deg,#052B20_0%,#063A2A_50%,#04211A_100%)]">
+        {/* Flat die-cut card: one surface colour, one hairline, a paper radius.
+            The mint gradient and the 28px tile corner were the old app look. */}
+        <div className="relative overflow-hidden rounded-[12px] border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] shadow-card">
           {/* the artwork sits on the right and melts into the band */}
           <Image
             src="/brand/shopping-bags.png"

@@ -12,7 +12,7 @@ import { cn, formatINR } from "@/lib/utils";
  */
 export function CategoryPanel({ shelf }: { shelf: Shelf }) {
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-hairline bg-panel-wash p-5 sm:p-7 dark:bg-panel-wash-dark">
+    <section className="relative overflow-hidden rounded-[12px] border border-hairline bg-panel-wash p-5 sm:p-7 dark:bg-panel-wash-dark">
       {/* oversized watermark */}
       <span
         aria-hidden
@@ -42,7 +42,7 @@ export function CategoryPanel({ shelf }: { shelf: Shelf }) {
               <Link
                 key={p.listingId ?? `${p.slug}-${p.merchant}`}
                 href={`/product/${p.slug}`}
-                className="group flex flex-col rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-[0_18px_40px_-20px_rgba(16,185,129,0.55)]"
+                className="group flex flex-col rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:border-emerald-400/50"
               >
                 <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                   <ProductThumb

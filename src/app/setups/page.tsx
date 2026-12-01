@@ -126,14 +126,6 @@ export default async function SetupsPage({
     <>
       {/* ── Hero ─────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-b border-hairline-soft">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-40 -top-48 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.16),transparent_65%)]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-32 top-24 h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.11),transparent_65%)]"
-        />
         <Container size="wide" className="relative py-10 sm:py-14 lg:py-16">
           <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
             <div>
@@ -206,7 +198,7 @@ export default async function SetupsPage({
             {/* Collage */}
             <div className="relative">
               <div className="grid grid-cols-2 grid-rows-[132px_132px] gap-3 sm:grid-rows-[178px_178px]">
-                <div className="relative row-span-2 overflow-hidden rounded-[22px] border border-hairline shadow-lift">
+                <div className="relative row-span-2 overflow-hidden rounded-[9px] border border-hairline shadow-lift">
                   <Image
                     src={TILE_IMAGES[0].src}
                     alt={TILE_IMAGES[0].alt}
@@ -216,7 +208,7 @@ export default async function SetupsPage({
                     className="object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/5 to-transparent" />
-                  <span className="absolute left-3 top-3 rounded-full border border-white/25 bg-slate-950/45 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-white backdrop-blur">
+                  <span className="absolute left-3 top-3 bottle rounded-[5px] border border-[rgba(237,244,238,0.28)] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#edf4ee]">
                     {TILE_IMAGES[0].label}
                   </span>
                 </div>
@@ -224,7 +216,7 @@ export default async function SetupsPage({
                 {TILE_IMAGES.slice(1).map((tile) => (
                   <div
                     key={tile.src}
-                    className="relative overflow-hidden rounded-[22px] border border-hairline shadow-card"
+                    className="relative overflow-hidden rounded-[9px] border border-hairline shadow-card"
                   >
                     <Image
                       src={tile.src}
@@ -243,7 +235,7 @@ export default async function SetupsPage({
               </div>
 
               {/* Live proof card */}
-              <div className="relative mt-3 rounded-2xl border border-white/40 bg-[var(--bg-card)]/95 p-3.5 shadow-lift backdrop-blur-xl sm:absolute sm:-bottom-5 sm:left-5 sm:right-auto sm:mt-0 sm:min-w-[290px]">
+              <div className="relative mt-3 rounded-[9px] border border-hairline bg-card p-3.5 shadow-card sm:absolute sm:-bottom-5 sm:left-5 sm:right-auto sm:mt-0 sm:min-w-[290px]">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="truncate text-[9px] font-extrabold uppercase tracking-[0.12em] text-muted">
@@ -379,7 +371,7 @@ export default async function SetupsPage({
                       key={room.key}
                       href={`/setups?space=${room.key}&budget=${room.budgetDefault}#setup-builder`}
                       className={cn(
-                        "group relative overflow-hidden rounded-2xl border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift",
+                        "group relative overflow-hidden rounded-2xl border bg-card shadow-card transition-all duration-300",
                         active
                           ? "border-emerald-400/55 ring-1 ring-emerald-400/20"
                           : "border-hairline hover:border-emerald-400/35",
@@ -400,7 +392,7 @@ export default async function SetupsPage({
                           </h4>
                         </div>
                         {active && (
-                          <span className="absolute right-2.5 top-2.5 rounded-full border border-white/25 bg-white/15 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.1em] text-white backdrop-blur">
+                          <span className="absolute right-2.5 top-2.5 bottle rounded-[4px] border border-[rgba(237,244,238,0.28)] px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.1em] text-[#edf4ee]">
                             Building now
                           </span>
                         )}
@@ -543,11 +535,7 @@ export default async function SetupsPage({
       {/* ── Closing statement ───────────────────────────────────────── */}
       <section className="py-12">
         <Container size="wide">
-          <div className="relative overflow-hidden rounded-[26px] border border-emerald-950/10 bg-[linear-gradient(120deg,#052e22_0%,#064e3b_55%,#065f46_100%)] px-6 py-9 text-white shadow-lift sm:px-10">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 blur-3xl"
-            />
+          <div className="relative overflow-hidden rounded-[12px] border border-emerald-950/10 bottle px-6 py-9 text-white shadow-lift sm:px-10">
             <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-300/80">

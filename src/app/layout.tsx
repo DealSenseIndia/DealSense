@@ -1,14 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Public_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/config";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { TopLoadingBar } from "@/components/site/TopLoadingBar";
 
-const inter = Inter({
+/* Shelf Tape type. Bricolage Grotesque is the display face — it has the slightly
+   compressed, shop-sign gait that Public Sans (body) deliberately does not.
+   JetBrains Mono carries every price so two figures line up digit for digit.
+   Inter is retired: it is the face that made this look like a template.
+
+   The variable classes are mounted on <html>, not <body>. The theme's --font-sans
+   is consumed by the preflight font rule on <html>, and a variable declared only
+   on <body> is not visible there: mounted on the body, every font token resolved
+   to nothing and the whole site silently rendered in Segoe UI while tsc, the tests
+   and the build all stayed green. */
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-display-face",
+  display: "swap",
+});
+
+const sans = Public_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans-body",
   display: "swap",
 });
 
@@ -52,7 +68,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#10b981",
+  themeColor: "#07251C",
   width: "device-width",
   initialScale: 1,
 };
@@ -61,11 +77,16 @@ const themeScript = `(function(){try{var t=localStorage.getItem('dealsense_theme
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" data-theme="light" suppressHydrationWarning>
+    <html
+      lang="en-IN"
+      data-theme="light"
+      className={`${display.variable} ${sans.variable} ${jet.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${inter.variable} ${jet.variable} min-h-screen antialiased`}>
+      <body className="min-h-screen antialiased">
         <TopLoadingBar />
         <Nav />
         <main className="relative">{children}</main>

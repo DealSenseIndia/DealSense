@@ -9,7 +9,7 @@ export function PriceSpark({
   className,
   width = 96,
   height = 30,
-  stroke = "#10b981",
+  stroke = "var(--dw-green-main)",
 }: {
   series: number[];
   className?: string;

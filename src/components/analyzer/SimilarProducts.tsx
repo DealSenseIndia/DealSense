@@ -47,7 +47,7 @@ export function SimilarProducts({
           <Link
             key={p.slug}
             href={p.href}
-            className="group flex flex-col overflow-hidden rounded-xl border border-hairline bg-card transition-all hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-lift"
+            className="group flex flex-col overflow-hidden rounded-xl border border-hairline bg-card transition-all hover:border-emerald-400/50 hover:shadow-lift"
           >
             <div className="relative aspect-square overflow-hidden bg-subtle">
               <ProductThumb

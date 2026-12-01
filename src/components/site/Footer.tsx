@@ -45,7 +45,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-hairline bg-[linear-gradient(180deg,#061A12_0%,#030D09_100%)] text-slate-400">
+    <footer className="bottle mt-16 border-t border-hairline text-slate-400">
       <Container size="wide" className="py-12">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_repeat(3,1fr)]">
           {/* brand */}

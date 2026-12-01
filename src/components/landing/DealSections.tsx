@@ -67,7 +67,7 @@ export function DealsMovingNow({
             <Link
               key={d.listingId ?? `${d.slug}-${d.merchant}`}
               href={`/product/${d.slug}`}
-              className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-[0_18px_40px_-20px_rgba(16,185,129,0.55)]"
+              className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:border-emerald-400/50"
             >
               <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                 <ProductThumb
@@ -148,7 +148,7 @@ export function AllTimeLows({ deals }: { deals: DealRow[] }) {
             <Link
               key={d.listingId ?? `${d.slug}-${d.merchant}`}
               href={`/product/${d.slug}`}
-              className="group overflow-hidden rounded-2xl border-2 border-red-400/40 bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-red-400"
+              className="group overflow-hidden rounded-2xl border-2 border-red-400/40 bg-card p-3 shadow-card transition-all hover:border-red-400"
             >
               <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                 <ProductThumb
@@ -207,7 +207,7 @@ export function PlatformShelves({
                   <Link
                     key={d.listingId ?? `${d.slug}-${d.merchant}`}
                     href={`/product/${d.slug}`}
-                    className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50"
+                    className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:border-emerald-400/50"
                   >
                     <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                       <ProductThumb

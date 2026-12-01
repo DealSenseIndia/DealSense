@@ -64,16 +64,9 @@ export function SmartSetupsTeaser() {
   return (
     <section className="py-10 sm:py-12" aria-labelledby="smart-setups-heading">
       <Container size="wide">
-        <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-card shadow-lift">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -left-32 -top-36 h-[440px] w-[440px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.14),transparent_66%)]"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-40 right-1/3 h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.1),transparent_66%)]"
-          />
-
+        {/* A printed card: paper radius, hairline edge, no bloom. The two
+            radial glows that used to sit behind this were the aurora look. */}
+        <div className="relative overflow-hidden rounded-[12px] border border-hairline bg-card shadow-card">
           <div className="relative grid gap-8 p-5 sm:p-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-12 lg:p-10">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +141,7 @@ export function SmartSetupsTeaser() {
                 <Link
                   key={room.key}
                   href={`/setups?space=${room.key}#setup-builder`}
-                  className="group relative aspect-[3/4] overflow-hidden rounded-[16px] border border-hairline sm:rounded-[18px]"
+                  className="group relative aspect-[3/4] overflow-hidden rounded-[9px] border border-hairline sm:rounded-[10px]"
                 >
                   <Image
                     src={room.image}
@@ -167,7 +160,7 @@ export function SmartSetupsTeaser() {
                       <ArrowRight className="h-2.5 w-2.5 transition-transform duration-300 group-hover:translate-x-0.5" />
                     </div>
                   </div>
-                  <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border border-white/25 bg-slate-950/35 text-white opacity-0 backdrop-blur transition-opacity duration-300 group-hover:opacity-100 sm:right-2 sm:top-2">
+                  <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-[5px] border border-[rgba(237,244,238,0.3)] bottle text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:right-2 sm:top-2">
                     <ArrowRight className="h-3 w-3 -rotate-45" />
                   </span>
                 </Link>

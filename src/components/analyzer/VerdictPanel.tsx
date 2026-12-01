@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clock, Minus } from "lucide-react";
 import type { VerdictResult } from "@/lib/types";
 import { verdictMeta } from "@/lib/engine/verdict";
 import { formatINR } from "@/lib/utils";
@@ -13,11 +13,7 @@ export function VerdictPanel({ verdict }: { verdict: VerdictResult }) {
   const c = 2 * Math.PI * 52;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-6 backdrop-blur-xl sm:p-8">
-      <div
-        className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full blur-3xl"
-        style={{ background: `${meta.color}33` }}
-      />
+    <div className="relative overflow-hidden rounded-[12px] border border-hairline bg-surface p-6 sm:p-8">
       <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center">
         {/* Score ring */}
         <div className="relative grid h-36 w-36 shrink-0 place-items-center">
@@ -39,7 +35,7 @@ export function VerdictPanel({ verdict }: { verdict: VerdictResult }) {
           </svg>
           <div className="absolute grid place-items-center text-center">
             {verdict.score === null ? (
-              <span className="text-3xl">🕐</span>
+              <Clock className="h-7 w-7 text-muted" aria-hidden />
             ) : (
               <>
                 <span className="tabular text-4xl font-extrabold leading-none">{score}</span>

@@ -77,11 +77,13 @@ export function Nav() {
         className={cn(
           "nova-frame relative mx-auto w-full max-w-[1400px]",
           scrolled
-            ? "shadow-[0_22px_60px_-28px_rgba(6,95,70,0.6)]"
-            : "shadow-[0_12px_44px_-30px_rgba(6,95,70,0.45)]",
+            ? "shadow-[0_1px_0_rgba(7,37,28,0.07),0_12px_24px_-22px_rgba(7,37,28,0.55)]"
+            : "shadow-none",
         )}
       >
-        <div className="nav-shell nova-inner overflow-hidden rounded-[19px] backdrop-blur-xl backdrop-saturate-150">
+        {/* Paper, not glass: no backdrop filter, no 19px app-tile corner. The
+            radius comes from .nova-inner, the edge from .nova-frame's border. */}
+        <div className="nav-shell nova-inner overflow-hidden">
           <div
             className={cn(
               "relative flex items-center gap-1.5 px-2.5 transition-[height] duration-300",

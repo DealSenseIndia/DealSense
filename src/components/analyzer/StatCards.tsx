@@ -23,7 +23,7 @@ const TONES: Record<
     tile: "bg-gradient-to-br from-emerald-400 to-emerald-600",
     text: "text-emerald-600 dark:text-emerald-300",
     chip: "border-emerald-400/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
-    stroke: "#10b981",
+    stroke: "#0b8f5e",
   },
   rose: {
     ring: "border-rose-400/40",

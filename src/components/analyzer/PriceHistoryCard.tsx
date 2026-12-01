@@ -365,8 +365,8 @@ function Chart({
       >
         <defs>
           <linearGradient id="phcArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#10b981" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#0b8f5e" stopOpacity="0.26" />
+            <stop offset="100%" stopColor="#0b8f5e" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -416,7 +416,7 @@ function Chart({
         <path
           d={geom.d}
           fill="none"
-          stroke="#10b981"
+          stroke="#0b8f5e"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -429,7 +429,7 @@ function Chart({
               cx={geom.lowPt.x}
               cy={geom.lowPt.y}
               r="6"
-              fill="#10b981"
+              fill="#0b8f5e"
               className="dark:stroke-slate-900"
               strokeWidth="2.5"
               stroke="#ffffff"
@@ -465,7 +465,7 @@ function Chart({
               cx={geom.lastPt.x}
               cy={geom.lastPt.y}
               r="6"
-              fill="#10b981"
+              fill="#0b8f5e"
               stroke="#ffffff"
               strokeWidth="2.5"
               className="dark:stroke-slate-900"

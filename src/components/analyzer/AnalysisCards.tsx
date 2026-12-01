@@ -75,11 +75,11 @@ export function AnalysisCards({
           className={cn(
             "rounded-2xl p-5 shadow-card",
             recommendation === "BUY" &&
-              "border border-emerald-500/30 bg-[linear-gradient(135deg,#064E3B_0%,#065F46_60%,#047857_100%)] text-white",
+              "border border-emerald-500/30 bg-buy text-white",
             recommendation === "WAIT" &&
-              "border border-amber-500/30 bg-[linear-gradient(135deg,#78350F_0%,#92400E_100%)] text-white",
+              "border border-amber-500/30 bg-wait text-white",
             recommendation === "AVOID" &&
-              "border border-rose-500/30 bg-[linear-gradient(135deg,#7F1D1D_0%,#991B1B_100%)] text-white",
+              "border border-rose-500/30 bg-avoid text-white",
           )}
         >
           <h3 className="flex items-center gap-2 text-[15px] font-extrabold">

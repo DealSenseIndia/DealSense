@@ -20,7 +20,7 @@ const RANGES = [
 type RangeKey = (typeof RANGES)[number]["key"];
 
 const TONE: Record<DealEvent["tone"], string> = {
-  0: "#10b981",
+  0: "#0b8f5e",
   1: "#f43f5e",
   2: "#0ea5e9",
   3: "#f59e0b",
@@ -412,8 +412,8 @@ export function PriceHistoryPanel({
           >
             <defs>
               <linearGradient id="ph-area" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                <stop offset="0%" stopColor="#0b8f5e" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#0b8f5e" stopOpacity="0" />
               </linearGradient>
             </defs>
 
@@ -461,7 +461,7 @@ export function PriceHistoryPanel({
             <path
               d={line}
               fill="none"
-              stroke="#10b981"
+              stroke="#0b8f5e"
               strokeWidth="2.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -493,7 +493,7 @@ export function PriceHistoryPanel({
               cx={x(points[points.length - 1].t)}
               cy={y(points[points.length - 1].price)}
               r="4.5"
-              fill="#10b981"
+              fill="#0b8f5e"
               stroke="currentColor"
               strokeWidth="2.5"
               className="text-card"
@@ -507,7 +507,7 @@ export function PriceHistoryPanel({
                   y1={PAD.top}
                   x2={hoveredX}
                   y2={H - PAD.bottom}
-                  stroke="#10b981"
+                  stroke="#0b8f5e"
                   strokeOpacity="0.35"
                   strokeWidth="1.5"
                   strokeDasharray="3 4"
@@ -516,7 +516,7 @@ export function PriceHistoryPanel({
                   cx={hoveredX}
                   cy={hoveredY}
                   r="5.5"
-                  fill="#10b981"
+                  fill="#0b8f5e"
                   stroke="currentColor"
                   strokeWidth="2.5"
                   className="text-card"
@@ -528,7 +528,7 @@ export function PriceHistoryPanel({
                   height={tooltipH}
                   rx="9"
                   fill="var(--bg-card)"
-                  stroke="#10b981"
+                  stroke="#0b8f5e"
                   strokeOpacity="0.35"
                 />
                 <text

@@ -32,7 +32,7 @@ function ScoreGauge({ score }: { score: number }) {
           cy="26"
           r={R}
           fill="none"
-          stroke="#10b981"
+          stroke="#0b8f5e"
           strokeWidth="5"
           strokeLinecap="round"
           strokeDasharray={`${dash} ${CIRC}`}

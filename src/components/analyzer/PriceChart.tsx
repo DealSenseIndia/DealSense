@@ -398,7 +398,7 @@ export function PriceChart({
         </svg>
 
         {hovered && (
-          <div className="pointer-events-none absolute left-3 top-3 rounded-xl border border-white/10 bg-black/70 px-3 py-2 backdrop-blur">
+          <div className="pointer-events-none absolute left-3 top-3 bottle rounded-[5px] border border-[rgba(237,244,238,0.22)] px-3 py-2">
             <div className="tabular text-[13px] font-extrabold text-white">{formatINR(hovered.q.price)}</div>
             <div className="text-[10.5px] font-semibold text-slate-400">
               {new Date(hovered.q.t).toLocaleDateString("en-IN", {

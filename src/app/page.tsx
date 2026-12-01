@@ -156,7 +156,15 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero featured={featured} />
+      {/* The hero ticker deliberately runs the stock BELOW the five rows
+          LiveDeals shows first, so the same product is not scrolling across the
+          hero and listed in the feed directly underneath it. */}
+      <Hero
+        featured={featured}
+        shelf={live.slice(5)}
+        trackedTotal={facets.total}
+        trackedAge={trackedAge}
+      />
 
       {/* ---------- the products ---------- */}
       <LiveDeals deals={live} live={shelfLive} trackedAge={shelfAge} trackedTotal={facets.total} />

@@ -186,7 +186,7 @@ export default async function PriceHistoryPage() {
                 <Link
                   key={d.listingId ?? `${d.slug}-${d.merchant}`}
                   href={`/product/${d.slug}`}
-                  className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50"
+                  className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:border-emerald-400/50"
                 >
                   <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                     <ProductThumb
@@ -241,7 +241,7 @@ export default async function PriceHistoryPage() {
               <Link
                 key={d.listingId ?? `${d.slug}-${d.merchant}`}
                 href={`/product/${d.slug}`}
-                className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50"
+                className="group overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:border-emerald-400/50"
               >
                 <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                   <ProductThumb

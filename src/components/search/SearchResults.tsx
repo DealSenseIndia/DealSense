@@ -63,7 +63,7 @@ export function SearchResults({ initialQuery }: { initialQuery: string }) {
         }}
         className="nova-frame"
       >
-        <div className="nova-inner flex items-center gap-2 rounded-[19px] p-2 transition-shadow focus-within:shadow-[0_0_0_4px_rgba(16,185,129,0.12)]">
+        <div className="nova-inner flex items-center gap-2 rounded-[7px] p-2 transition-shadow focus-within:shadow-[0_0_0_4px_rgba(11,143,94,0.13)]">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]">
             <Search className="h-[17px] w-[17px]" />
           </span>
@@ -143,7 +143,7 @@ export function SearchResults({ initialQuery }: { initialQuery: string }) {
               return (
                 <article
                   key={`${h.merchant}-${h.merchantProductId}`}
-                  className="group flex flex-col overflow-hidden rounded-card border border-hairline bg-card shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-lift"
+                  className="group flex flex-col overflow-hidden rounded-card border border-hairline bg-card shadow-card transition-all hover:border-emerald-400/50 hover:shadow-lift"
                 >
                   <Link href={analyzeUrl} className="relative block aspect-square overflow-hidden bg-subtle">
                     <ProductThumb

@@ -1,9 +1,13 @@
 @import "tailwindcss";
 
 /* ==================================================================
-   DealSense Design System 3.0
-   Light-first. "Premium Indian shopping intelligence".
-   Emerald accent, slate neutrals, navy headline ink, tabular rupee figures.
+   DealSense — "Shelf Tape"
+   An Indian retail shelf, not a SaaS landing page. Cool paper instead of
+   white-on-slate, bottle green as the deep band, emerald used only as a
+   signal (never as decoration), and every price carried on a die-cut tag.
+   The rejected language — glass, conic gradient borders, gradient text,
+   glows, floating cards — is re-pointed here rather than left to die in
+   a hundred components, so nothing silently keeps the old look.
    ================================================================== */
 
 /* The app's theme lives on <html data-theme="light|dark"> (set by the theme
@@ -14,35 +18,126 @@
 @custom-variant dark (&:where([data-theme="dark"] *, [data-theme="dark"]));
 
 @theme {
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
-  --color-brand-900: #064e3b;
+  /* Emerald is the only brand colour. The scale below is the signal, not a
+     rainbow: 600 is the text/button green, 700 the pressed green, 500 is only
+     ever a large graphic, 100 is the tag fill. */
+  --color-brand-50: #f2fbf6;
+  --color-brand-100: #d6f2e3;
+  --color-brand-200: #a8e5c6;
+  --color-brand-300: #6fd3a4;
+  --color-brand-400: #2fb981;
+  --color-brand-500: #0b8f5e;
+  --color-brand-600: #067049;
+  --color-brand-700: #055b3c;
+  --color-brand-800: #084029;
+  --color-brand-900: #07251c;
 
-  --color-iris-400: #5eead4;
-  --color-iris-500: #2dd4bf;
-  --color-iris-600: #14b8a6;
-  --color-iris-700: #0d9488;
+  /* Paper greys. Everything neutral here is warm-cool green-grey, pulled off
+     the shelf rather than off a dashboard. */
+  --color-iris-400: #a8e5c6;
+  --color-iris-500: #2fb981;
+  --color-iris-600: #0b8f5e;
+  --color-iris-700: #067049;
 
-  --color-buy: #059669;
-  --color-fair: #0284c7;
-  --color-wait: #d97706;
-  --color-avoid: #dc2626;
+  --color-buy: #067049;
+  --color-fair: #1f6f8b;
+  --color-wait: #a86a12;
+  --color-avoid: #b23a2c;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-paper: #f4f7f2;
+  --color-raised: #ffffff;
+  --color-sunk: #eaefe9;
+  --color-bottle: #07251c;
+  --color-ink: #0a1510;
+  --color-rule: #d3ddd5;
+
+  /* Tailwind's own default palette is overridden rather than hunted down. 49
+     components still say `bg-emerald-500` or `text-slate-400`; repointing the
+     namespace retires the neon and the blue-grey in one move, and a stray
+     `emerald-400` can never bring the old look back. Green and teal are folded
+     into the single brand signal, because "emerald is the only brand colour"
+     stops being true the moment three families render side by side. */
+  --color-emerald-50: #f2fbf6;
+  --color-emerald-100: #d6f2e3;
+  --color-emerald-200: #a8e5c6;
+  --color-emerald-300: #6fd3a4;
+  --color-emerald-400: #2fb981;
+  --color-emerald-500: #0b8f5e;
+  --color-emerald-600: #067049;
+  --color-emerald-700: #055b3c;
+  --color-emerald-800: #084029;
+  --color-emerald-900: #07251c;
+  --color-emerald-950: #04150f;
+  --color-green-50: #f2fbf6;
+  --color-green-100: #d6f2e3;
+  --color-green-200: #a8e5c6;
+  --color-green-300: #6fd3a4;
+  --color-green-400: #2fb981;
+  --color-green-500: #0b8f5e;
+  --color-green-600: #067049;
+  --color-green-700: #055b3c;
+  --color-green-800: #084029;
+  --color-green-900: #07251c;
+  --color-green-950: #04150f;
+  --color-teal-300: #6fd3a4;
+  --color-teal-400: #2fb981;
+  --color-teal-500: #0b8f5e;
+  --color-teal-600: #067049;
+  --color-teal-700: #055b3c;
+
+  /* Slate was the site's blue-grey. Paper greys carry a green cast so no surface
+     on the shelf ever reads as a dashboard. */
+  --color-slate-50: #f7faf6;
+  --color-slate-100: #eef2ec;
+  --color-slate-200: #e3e9e1;
+  --color-slate-300: #cfd8cf;
+  --color-slate-400: #a8b5aa;
+  --color-slate-500: #7c8a80;
+  --color-slate-600: #5c6a61;
+  --color-slate-700: #44524a;
+  --color-slate-800: #2b3a32;
+  --color-slate-900: #16241d;
+  --color-slate-950: #0a1510;
+
+  /* Verdict colours stay functional, just printed rather than lit up. */
+  --color-red-50: #fbf1ef;
+  --color-red-100: #f6e0dc;
+  --color-red-400: #d6776a;
+  --color-red-500: #b23a2c;
+  --color-red-600: #993024;
+  --color-red-700: #7d281e;
+  --color-amber-50: #fbf5e9;
+  --color-amber-100: #f4e8cf;
+  --color-amber-300: #ddae5c;
+  --color-amber-400: #c8933d;
+  --color-amber-500: #a86a12;
+  --color-amber-600: #8c570d;
+  --color-amber-700: #6f450a;
+
+  /* Bricolage Grotesque speaks, Public Sans explains, JetBrains Mono counts.
+     The three faces are mounted on <html> by layout.tsx, so these variables
+     resolve at the root and reach every element — including the preflight font
+     on <html> itself. A self-referential token here would be invalid at
+     computed-value time and silently fall back to the system stack. */
+  --font-sans: var(--font-sans-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-display-face), "Bricolage Grotesque", var(--font-sans-body), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-jet), ui-monospace, "SF Mono", Menlo, monospace;
 
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-btn: 14px;
-  --radius-card: 18px;
-  --radius-lg: 24px;
+  /* Die-cut radii. Paper labels are barely rounded; the old 18–24px corners are
+     what made every card look like a floating app tile. */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-btn: 7px;
+  --radius-card: 9px;
+  --radius-lg: 12px;
+
+  /* Tailwind's own scale, retinted. Components across the site still ask for
+     rounded-xl / -2xl / -3xl; redefining the namespace turns every app-tile
+     corner into a paper corner without editing forty call sites. */
+  --radius-xl: 7px;
+  --radius-2xl: 9px;
+  --radius-3xl: 12px;
+  --radius-4xl: 12px;
 
   --animate-marquee: marquee 42s linear infinite;
   --animate-float: float 8s ease-in-out infinite;
@@ -57,95 +152,99 @@
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
-  70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(11, 143, 94, 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(11, 143, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(11, 143, 94, 0); }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes draw { from { stroke-dashoffset: var(--dash, 1200); } to { stroke-dashoffset: 0; } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 
 /* ------------------------------------------------------------------ */
-/* Semantic tokens (light = default, dark = alternate)                 */
+/* Semantic tokens (light = paper, dark = the same shelf with the       */
+/* lights off). Components read these names, so the whole site moves     */
+/* with the palette and nothing keeps a hard-coded slate.                */
 /* ------------------------------------------------------------------ */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --dw-green-top: #10b981;
-  --dw-green-main: #10b981;
-  --dw-green-mid: #059669;
-  --dw-green-bot: #047857;
-  --dw-green-deep: #064e3b;
-  --dw-green-surface: rgba(16, 185, 129, 0.12);
-  --dw-green-border: rgba(16, 185, 129, 0.28);
-  --dw-green-glow: 0 0 20px rgba(16, 185, 129, 0.25);
+  /* Green, as a signal. `main` is what a visitor reads as the brand; `mid` is
+     reserved for large graphics; `glow` is deliberately nothing. */
+  --dw-green-top: #0b8f5e;
+  --dw-green-main: #067049;
+  --dw-green-mid: #0b8f5e;
+  --dw-green-bot: #055b3c;
+  --dw-green-deep: #07251c;
+  --dw-green-surface: #d6f2e3;
+  --dw-green-border: rgba(11, 143, 94, 0.28);
+  --dw-green-glow: none;
 
-  --bg-pure: #ffffff;
-  --bg-subtle: #f8fafc;
+  --bg-pure: #f4f7f2;
+  --bg-subtle: #eaefe9;
   --bg-card: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-terminal: #0f172a;
-  --bg-header: rgba(255, 255, 255, 0.96);
-  --nav-bg: rgba(255, 255, 255, 0.82);
+  --bg-elevated: #eaefe9;
+  --bg-terminal: #07251c;
+  --bg-header: rgba(244, 247, 242, 0.97);
+  --nav-bg: #f4f7f2;
 
-  --text-headline: #0f172a;
-  --text-body: #334155;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
+  --text-headline: #0a1510;
+  --text-body: #33423a;
+  --text-secondary: #5c6a61;
+  --text-muted: #7c8a80;
 
-  --border-card: #e2e8f0;
-  --border-subtle: #f1f5f9;
-  --border-strong: #cbd5e1;
+  --border-card: #d3ddd5;
+  --border-subtle: #e4eae4;
+  --border-strong: #bec9c0;
 
-  --verdict-buy: #059669;
-  --verdict-fair: #0284c7;
-  --verdict-wait: #d97706;
-  --verdict-avoid: #dc2626;
+  --verdict-buy: #067049;
+  --verdict-fair: #1f6f8b;
+  --verdict-wait: #a86a12;
+  --verdict-avoid: #b23a2c;
 
-  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
-  --shadow-lift: 0 18px 44px -18px rgba(15, 23, 42, 0.22);
-  --shadow-pop: 0 24px 60px -24px rgba(15, 23, 42, 0.3);
+  /* Paper shadows: a printed edge first, a little lift second. No bloom. */
+  --shadow-card: 0 1px 0 var(--border-card);
+  --shadow-lift: 0 2px 12px -6px rgba(7, 37, 28, 0.22);
+  --shadow-pop: 0 10px 26px -14px rgba(7, 37, 28, 0.3);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
   --dw-green-top: #34d399;
-  --dw-green-main: #10b981;
-  --dw-green-mid: #059669;
-  --dw-green-bot: #047857;
-  --dw-green-deep: #022c22;
-  --dw-green-surface: rgba(16, 185, 129, 0.14);
-  --dw-green-border: rgba(16, 185, 129, 0.32);
-  --dw-green-glow: 0 0 24px rgba(16, 185, 129, 0.3);
+  --dw-green-main: #34d399;
+  --dw-green-mid: #2fb981;
+  --dw-green-bot: #6fd3a4;
+  --dw-green-deep: #07251c;
+  --dw-green-surface: rgba(52, 211, 153, 0.14);
+  --dw-green-border: rgba(52, 211, 153, 0.3);
+  --dw-green-glow: none;
 
-  --bg-pure: #05070d;
-  --bg-subtle: #080c16;
-  --bg-card: #0d1424;
-  --bg-elevated: #131c2e;
-  --bg-terminal: #060a13;
-  --bg-header: rgba(5, 7, 13, 0.93);
-  --nav-bg: rgba(13, 20, 36, 0.78);
+  --bg-pure: #06110c;
+  --bg-subtle: #0a1a13;
+  --bg-card: #0e2119;
+  --bg-elevated: #14291f;
+  --bg-terminal: #08201a;
+  --bg-header: rgba(6, 17, 12, 0.97);
+  --nav-bg: #06110c;
 
-  --text-headline: #f8fafc;
-  --text-body: #cbd5e1;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-headline: #edf4ee;
+  --text-body: #c3d2c7;
+  --text-secondary: #93a79a;
+  --text-muted: #6e8477;
 
-  --border-card: rgba(255, 255, 255, 0.09);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-card: rgba(237, 244, 238, 0.14);
+  --border-subtle: rgba(237, 244, 238, 0.08);
+  --border-strong: rgba(237, 244, 238, 0.24);
 
-  --verdict-buy: #22c55e;
-  --verdict-fair: #38bdf8;
-  --verdict-wait: #f59e0b;
-  --verdict-avoid: #ef4444;
+  --verdict-buy: #34d399;
+  --verdict-fair: #6bc7e0;
+  --verdict-wait: #e0a94f;
+  --verdict-avoid: #e8776a;
 
-  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
-  --shadow-lift: 0 18px 44px -18px rgba(0, 0, 0, 0.7);
-  --shadow-pop: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+  --shadow-card: 0 1px 0 rgba(237, 244, 238, 0.08);
+  --shadow-lift: 0 2px 14px -6px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 12px 30px -16px rgba(0, 0, 0, 0.7);
 }
 
 @theme inline {
@@ -176,17 +275,25 @@ body {
   overflow-x: hidden;
 }
 
-::selection { background: rgba(16, 185, 129, 0.22); color: var(--text-headline); }
+/* Headlines take the display face wherever they are, so the shop-sign voice
+   arrives site-wide without rewriting the type classes in 40 components. */
+h1, h2, .display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+::selection { background: #d6f2e3; color: #0a1510; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 99px;
+  border-radius: 3px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.55); background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #067049; background-clip: content-box; }
 
 /* ------------------------------------------------------------------ */
 /* Utilities                                                           */
@@ -213,7 +320,7 @@ body {
 }
 @utility text-emerald-accent { color: var(--dw-green-main); }
 @utility bg-emerald-accent { background: var(--dw-green-main); }
-@utility ring-emerald-glow { box-shadow: var(--dw-green-glow); }
+@utility ring-emerald-glow { box-shadow: none; }
 @utility hairline-x {
   background-image: linear-gradient(90deg, transparent, var(--border-strong), transparent);
   height: 1px;
@@ -226,66 +333,158 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Signature gradients (PriceHistory.ai inspired)                        */
+/* Surface fills                                                       */
+/* ------------------------------------------------------------------ */
+@utility paper {
+  background: var(--bg-pure);
+}
+@utility raised {
+  background: var(--bg-card);
+}
+@utility sunk {
+  background: var(--bg-subtle);
+}
+@utility bottle {
+  background: var(--bg-terminal);
+}
+@utility rule-b {
+  border-bottom: 1px solid var(--border-card);
+}
+@utility rule-t {
+  border-top: 1px solid var(--border-card);
+}
+@utility font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* ------------------------------------------------------------------ */
+/* The shelf. Two planks of paper over a bottle band, with the product  */
+/* standing on the plank rather than floating in a rounded tile.        */
+/* ------------------------------------------------------------------ */
+.shelf-band {
+  background: var(--bg-terminal);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 38%);
+  /* The band has to keep its silhouette in dark mode, where the page is already
+     near-black; the hairline is what makes it read as a shelf unit, not a hole. */
+  border: 1px solid var(--border-card);
+}
+.shelf-plank {
+  position: relative;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #e8ede7 62%, #cfd8cf 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 6px 14px -8px rgba(0, 0, 0, 0.45);
+}
+.shelf-plank::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 7px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(180deg, #b9c4b9 0%, #94a296 100%);
+}
+:root[data-theme="dark"] .shelf-plank {
+  /* In dark the plank has to catch light, not sink: a varnished shelf edge that
+     sits clearly above the band it is standing on. */
+  background: linear-gradient(180deg, #4a6a58 0%, #38543f 55%, #2a4232 100%);
+  box-shadow:
+    0 1px 0 rgba(237, 244, 238, 0.22) inset,
+    0 6px 14px -8px rgba(0, 0, 0, 0.7);
+}
+:root[data-theme="dark"] .shelf-plank::after {
+  background: linear-gradient(180deg, #24392c 0%, #16251c 100%);
+}
+
+/* ------------------------------------------------------------------ */
+/* The die-cut price tag. Printed stock, one punched hole, one string.  */
+/* ------------------------------------------------------------------ */
+.tag-stock {
+  position: relative;
+  background: var(--dw-green-surface);
+  border: 1px solid var(--dw-green-border);
+  border-radius: 4px 4px 4px 12px;
+  color: var(--text-headline);
+  box-shadow: 0 1px 0 rgba(7, 37, 28, 0.08);
+}
+.tag-hole {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-pure);
+  box-shadow: 0 0 0 1px var(--dw-green-border) inset;
+}
+.tag-string {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-left: 1.5px solid var(--dw-green-border);
+  border-top: 1.5px solid var(--dw-green-border);
+  border-radius: 10px 0 0 0;
+  transform: rotate(-16deg) translate(-11px, -7px);
+}
+:root[data-theme="dark"] .tag-hole {
+  background: var(--bg-card);
+}
+
+/* ------------------------------------------------------------------ */
+/* Colour, as one signal. These used to be gradients with a glow; on a   */
+/* shelf a chip is ink on paper or paper on ink, and that is all.        */
 /* ------------------------------------------------------------------ */
 @utility bg-gradient-brand {
-  background-image: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background-color: #067049;
 }
 @utility bg-gradient-iris {
-  background-image: linear-gradient(100deg, #059669 0%, #10b981 50%, #5eead4 100%);
+  background-color: #0b8f5e;
 }
 @utility bg-gradient-buy {
-  background-image: linear-gradient(100deg, #f59e0b 0%, #f97316 55%, #ef4444 100%);
+  background-color: #a86a12;
 }
 @utility bg-gradient-verdict {
-  background-image: linear-gradient(90deg, #ef4444 0%, #f59e0b 38%, #eab308 58%, #22c55e 100%);
+  background-image: linear-gradient(90deg, #b23a2c 0%, #a86a12 38%, #1f6f8b 62%, #067049 100%);
 }
 @utility text-gradient-brand {
-  background-image: linear-gradient(100deg, #059669 0%, #10b981 45%, #14b8a6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--dw-green-main);
 }
 @utility text-gradient-deep {
-  background-image: linear-gradient(100deg, #0f172a 0%, #1e3a5f 60%, #14532d 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-headline);
 }
 
 /* ------------------------------------------------------------------ */
 /* The one emerald action button.                                      */
-/* The gradient, border and glow are shared by every primary CTA so a   */
-/* "Buy", "Analyse" or "Set alert" always looks like the same brand.    */
+/* Flat stock, one pressed edge, no bloom. Every primary CTA shares it   */
+/* so "Buy", "Analyse" and "Set alert" read as the same action.          */
 /* ------------------------------------------------------------------ */
 .btn-cta {
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  border-radius: 14px;
-  background-image: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  box-shadow:
-    0 4px 14px rgba(16, 185, 129, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border: 1px solid #055b3c;
+  border-radius: var(--radius-btn);
+  background-color: #067049;
+  color: #f2fbf6;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset;
   transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    background-image 180ms ease,
-    border-color 180ms ease;
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
 }
 .btn-cta:hover {
-  background-image: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
-  border-color: rgba(74, 222, 128, 0.6);
-  box-shadow:
-    0 6px 20px rgba(34, 197, 94, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  transform: translateY(-2px);
+  background-color: #055b3c;
+  border-color: #044a31;
+  transform: translateY(-1px);
 }
 .btn-cta:active {
   transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+  background-color: #084029;
 }
 .btn-cta:focus-visible {
-  outline: 2px solid rgba(52, 211, 153, 0.65);
+  outline: 2px solid #0b8f5e;
   outline-offset: 2px;
 }
 
@@ -303,55 +502,53 @@ body {
   touch-action: manipulation;
 }
 .setup-range::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: 999px;
+  height: 6px;
+  border-radius: 3px;
   border: 1px solid var(--border-card);
   background:
-    linear-gradient(90deg, #10b981 0%, #047857 100%) 0 / var(--pct) 100% no-repeat,
+    linear-gradient(90deg, #0b8f5e 0%, #055b3c 100%) 0 / var(--pct) 100% no-repeat,
     var(--bg-elevated);
 }
 .setup-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 20px;
-  width: 20px;
+  height: 18px;
+  width: 18px;
   margin-top: -7px;
-  border-radius: 999px;
-  border: 3px solid var(--bg-card);
-  background-image: linear-gradient(135deg, #10b981 0%, #047857 100%);
-  box-shadow: 0 2px 9px rgba(16, 185, 129, 0.5);
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  border-radius: 3px;
+  border: 1px solid #044a31;
+  background-color: #067049;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  transition: transform 120ms ease;
 }
 .setup-range:hover::-webkit-slider-thumb {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 .setup-range:active::-webkit-slider-thumb {
-  transform: scale(1.16);
-  box-shadow: 0 2px 14px rgba(16, 185, 129, 0.65);
+  transform: scale(1.1);
+  background-color: #055b3c;
 }
 .setup-range:focus-visible {
-  outline: 2px solid rgba(52, 211, 153, 0.65);
+  outline: 2px solid #0b8f5e;
   outline-offset: 3px;
-  border-radius: 999px;
 }
 .setup-range::-moz-range-track {
-  height: 8px;
-  border-radius: 999px;
+  height: 6px;
+  border-radius: 3px;
   border: 1px solid var(--border-card);
   background: var(--bg-elevated);
 }
 .setup-range::-moz-range-progress {
-  height: 8px;
-  border-radius: 999px;
-  background-image: linear-gradient(90deg, #10b981 0%, #047857 100%);
+  height: 6px;
+  border-radius: 3px;
+  background-color: #067049;
 }
 .setup-range::-moz-range-thumb {
   height: 14px;
   width: 14px;
-  border-radius: 999px;
-  border: 3px solid var(--bg-card);
-  background-image: linear-gradient(135deg, #10b981 0%, #047857 100%);
-  box-shadow: 0 2px 9px rgba(16, 185, 129, 0.5);
+  border-radius: 3px;
+  border: 1px solid #044a31;
+  background-color: #067049;
 }
 
 
@@ -373,12 +570,11 @@ body {
   cursor: wait;
 }
 .analyze-btn[data-phase="loading"] {
-  border-color: rgba(74, 222, 128, 0.55);
+  border-color: #0b8f5e;
 }
 .analyze-btn[data-phase="success"] {
-  background-image: linear-gradient(135deg, #10b981 0%, #047857 100%);
-  border-color: #34d399;
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+  background-color: #055b3c;
+  border-color: #044a31;
 }
 .analyze-content {
   display: inline-flex;
@@ -439,29 +635,18 @@ body {
   82% { transform: translateX(-2px); }
 }
 @utility bg-wash {
-  background-image:
-    radial-gradient(60% 55% at 12% 8%, rgba(16, 185, 129, 0.10), transparent 60%),
-    radial-gradient(45% 45% at 88% 4%, rgba(45, 212, 191, 0.10), transparent 60%),
-    radial-gradient(40% 40% at 70% 92%, rgba(5, 150, 105, 0.07), transparent 60%);
+  background-color: var(--bg-pure);
 }
 @utility bg-wash-strong {
-  background-image:
-    radial-gradient(55% 50% at 8% 0%, rgba(16, 185, 129, 0.16), transparent 62%),
-    radial-gradient(45% 50% at 92% 6%, rgba(45, 212, 191, 0.14), transparent 62%),
-    radial-gradient(45% 45% at 60% 100%, rgba(5, 150, 105, 0.10), transparent 60%);
+  background-color: var(--bg-pure);
 }
-/* Category panel wash (Buyhatke-style soft mint panel) */
+/* Section panels. The mint radial wash is retired — a shelf section is separated
+   by a rule and a step down in paper, not by a glow. */
 @utility bg-panel-wash {
-  background-image:
-    radial-gradient(60% 80% at 20% 0%, rgba(110, 231, 183, 0.30), transparent 70%),
-    radial-gradient(50% 70% at 90% 10%, rgba(167, 243, 208, 0.45), transparent 70%),
-    linear-gradient(180deg, #ecfdf5 0%, #f0fdfa 55%, #f7fdfb 100%);
+  background-color: var(--bg-subtle);
 }
 @utility bg-panel-wash-dark {
-  background-image:
-    radial-gradient(60% 80% at 20% 0%, rgba(16, 185, 129, 0.22), transparent 70%),
-    radial-gradient(50% 70% at 90% 10%, rgba(45, 212, 191, 0.18), transparent 70%),
-    linear-gradient(180deg, rgba(6, 78, 59, 0.38) 0%, rgba(6, 60, 48, 0.22) 100%);
+  background-color: var(--bg-elevated);
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
@@ -512,6 +697,153 @@ body {
   .float-anim-a, .float-anim-b, .float-anim-c { animation: none !important; }
 }
 
+/* --------------------------------------------------------------------------
+   Hero stage — the wash the illustration sits on, the entrance sequence, the
+   sparkline draw and the stock ticker along the bottom edge.
+
+   Everything here is decoration around real numbers. The wash carries the
+   mint the artwork was drawn against, so her halo reads as light rather than
+   as a pasted rectangle.
+   -------------------------------------------------------------------------- */
+.hero-band { isolation: isolate; }
+
+.hero-wash {
+  background:
+    radial-gradient(46% 54% at 78% 58%, rgba(214, 242, 227, 0.95) 0%, rgba(214, 242, 227, 0) 70%),
+    radial-gradient(38% 46% at 97% 10%, rgba(158, 231, 200, 0.5) 0%, rgba(158, 231, 200, 0) 72%),
+    radial-gradient(54% 62% at 6% 104%, rgba(238, 247, 241, 0.92) 0%, rgba(238, 247, 241, 0) 70%),
+    linear-gradient(158deg, #f5fdf9 0%, #edfbf3 44%, #dff5e9 100%);
+}
+.hero-wash-dark {
+  background:
+    radial-gradient(44% 50% at 76% 58%, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0) 72%),
+    radial-gradient(36% 44% at 97% 8%, rgba(45, 212, 191, 0.13) 0%, rgba(45, 212, 191, 0) 72%),
+    linear-gradient(158deg, #072a20 0%, #05211a 55%, #061510 100%);
+}
+
+.hero-blob {
+  border-radius: 50%;
+  filter: blur(46px);
+  will-change: transform;
+}
+.hero-blob-a {
+  right: 1%;
+  top: -14%;
+  width: 44%;
+  height: 116%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0) 72%);
+  animation: heroDriftA 24s ease-in-out infinite alternate;
+}
+.hero-blob-b {
+  right: 32%;
+  bottom: -26%;
+  width: 32%;
+  height: 76%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(13, 148, 136, 0.16) 0%, rgba(13, 148, 136, 0) 72%);
+  animation: heroDriftB 31s ease-in-out infinite alternate;
+}
+[data-theme="dark"] .hero-blob-a {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(52, 211, 153, 0.24) 0%, rgba(52, 211, 153, 0) 72%);
+}
+[data-theme="dark"] .hero-blob-b {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(45, 212, 191, 0.16) 0%, rgba(45, 212, 191, 0) 72%);
+}
+@keyframes heroDriftA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-3.5%, 4%, 0) scale(1.09); }
+}
+@keyframes heroDriftB {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(5%, -5%, 0) scale(0.94); }
+}
+
+.hero-grain {
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme="dark"] .hero-grain { opacity: 0.07; mix-blend-mode: screen; }
+
+/* Staged entrance: badge, headline, copy, search, pills, then her, then cards. */
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-rise { animation: heroRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes heroArtIn {
+  from { opacity: 0; transform: translateY(26px) scale(0.965); }
+  to { opacity: 1; transform: none; }
+}
+.hero-art-in { animation: heroArtIn 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+
+@keyframes heroCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.hero-card-in { animation: heroCardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* The drop badge breathes once every few seconds — a real drop, not a siren. */
+@keyframes dropPulse {
+  0% { opacity: 0.7; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.4); }
+}
+.drop-pulse { animation: dropPulse 2.8s ease-out infinite; }
+
+/* The recorded series draws itself once, then the newest point keeps a pulse. */
+@keyframes sparkDraw { to { stroke-dashoffset: 0; } }
+@keyframes sparkFade { to { opacity: 1; } }
+@keyframes sparkDotIn {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes sparkDotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.6); }
+}
+.spark-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sparkDraw 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+}
+.spark-area { opacity: 0; animation: sparkFade 0.7s ease-out 1.15s forwards; }
+.spark-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation:
+    sparkDotIn 0.45s ease-out 1.5s forwards,
+    sparkDotPulse 2.6s ease-in-out 2.1s infinite;
+}
+
+/* Stock ticker. The track holds the list twice and scrolls exactly one list
+   width, so the seam never shows. Hover or keyboard focus parks it. */
+@keyframes tickerScroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.ticker-track {
+  animation: tickerScroll 52s linear infinite;
+  will-change: transform;
+}
+.ticker-track:hover,
+.ticker-track:focus-within { animation-play-state: paused; }
+.ticker-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise, .hero-art-in, .hero-card-in,
+  .hero-blob-a, .hero-blob-b, .drop-pulse { animation: none !important; }
+  .hero-rise, .hero-art-in, .hero-card-in { opacity: 1 !important; transform: none !important; }
+  .spark-line { stroke-dashoffset: 0; animation: none !important; }
+  .spark-area, .spark-dot { opacity: 1; animation: none !important; }
+  .ticker-track { animation: none !important; }
+  .ticker-mask { overflow-x: auto; mask-image: none; -webkit-mask-image: none; }
+  .hero-band .animate-ping { animation: none !important; opacity: 0.45; }
+}
+
 .prose-ds h2 { font-size: 1.5rem; font-weight: 700; margin: 2rem 0 0.75rem; }
 .prose-ds h3 { font-size: 1.15rem; font-weight: 650; margin: 1.5rem 0 0.5rem; }
 .prose-ds p { color: var(--text-body); line-height: 1.75; margin: 0.75rem 0; }
@@ -534,61 +866,30 @@ body {
 .prose-ds th, .prose-ds td { border-bottom: 1px solid var(--border-subtle); padding: 0.5rem 0.6rem; text-align: left; }
 .prose-ds code { background: var(--surface-subtle); padding: 0.1rem 0.35rem; border-radius: 0.35rem; font-size: 0.85em; }
 
-/* ── Nova frame ────────────────────────────────────────────────────────────
-   A thin gradient that travels around a rounded border, with a soft emerald
-   bloom behind it. Used for the floating nav and both search bars; the angle
-   animates, so the highlight never sits still. */
-@property --nova-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
+/* ── The framed field ──────────────────────────────────────────────────────
+   Formerly "nova": a conic gradient travelling around a rounded border with an
+   animated emerald bloom. A shelf has no light show — a search field is paper
+   with a printed edge that darkens when it has focus. The class name stays so
+   the five call sites do not each need rewriting to lose the glass. */
 .nova-frame {
   position: relative;
-  isolation: isolate;
-  border-radius: 20px;
-  padding: 1px;
-  background: conic-gradient(
-    from var(--nova-angle),
-    rgba(16, 185, 129, 0) 0deg,
-    rgba(52, 211, 153, 0.85) 38deg,
-    rgba(16, 185, 129, 0.12) 105deg,
-    rgba(16, 185, 129, 0) 160deg,
-    rgba(5, 150, 105, 0.6) 248deg,
-    rgba(52, 211, 153, 0) 312deg,
-    rgba(16, 185, 129, 0) 360deg
-  );
-  animation: nova-travel 7s linear infinite;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
+  transition: border-color 140ms ease;
 }
-.nova-frame::before {
-  content: "";
-  position: absolute;
-  inset: -12px;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(60% 130% at 50% 50%, rgba(16, 185, 129, 0.22), transparent 72%);
-  filter: blur(14px);
-  opacity: 0.6;
-  pointer-events: none;
+.nova-frame:focus-within {
+  border-color: #067049;
 }
 .nova-inner {
   position: relative;
-  border-radius: 19px;
+  border-radius: calc(var(--radius-card) - 1px);
   background: var(--bg-card);
-}
-:root[data-theme="dark"] .nova-frame::before { opacity: 0.8; }
-
-@keyframes nova-travel {
-  to { --nova-angle: 360deg; }
 }
 
 .nav-shell {
   background: var(--nav-bg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nova-frame { animation: none; }
+  border-bottom: 1px solid var(--border-card);
 }
 
 @media (prefers-reduced-motion: reduce) {

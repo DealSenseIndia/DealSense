@@ -140,7 +140,7 @@ export const verdictMeta: Record<
   { label: string; blurb: string; color: string; emoji: string }
 > = {
 
-  BUY: { label: "Buy now", blurb: "This is a genuinely good price.", color: "#22c55e", emoji: "🔥" },
+  BUY: { label: "Buy now", blurb: "This is a genuinely good price.", color: "#0b8f5e", emoji: "🔥" },
   FAIR: { label: "Fair price", blurb: "A normal price. Fine to buy, no rush.", color: "#38bdf8", emoji: "🙂" },
   WAIT: { label: "Wait", blurb: "Likely to get cheaper. Hold on.", color: "#f59e0b", emoji: "⏳" },
   AVOID: { label: "Avoid", blurb: "Bad price right now. Do not buy.", color: "#ef4444", emoji: "🚫" },

@@ -26,7 +26,7 @@ export function BudgetPicks({ bands }: { bands: BudgetBand[] }) {
   return (
     <section className="py-12">
       <Container size="wide">
-        <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-panel-wash p-5 sm:p-7 dark:bg-panel-wash-dark">
+        <div className="relative overflow-hidden rounded-[12px] border border-hairline bg-panel-wash p-5 sm:p-7 dark:bg-panel-wash-dark">
           <span
             aria-hidden
             className="pointer-events-none absolute -right-8 -top-10 select-none text-[200px] font-black leading-none text-emerald-900/[0.04] dark:text-emerald-50/[0.05]"
@@ -103,7 +103,7 @@ export function BudgetPicks({ bands }: { bands: BudgetBand[] }) {
                   <Link
                     key={d.listingId ?? `${d.slug}-${d.merchant}`}
                     href={`/product/${d.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-[0_18px_40px_-20px_rgba(16,185,129,0.55)]"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card p-3 shadow-card transition-all hover:border-emerald-400/50"
                   >
                     <div className="relative aspect-square overflow-hidden rounded-xl bg-subtle">
                       <ProductThumb

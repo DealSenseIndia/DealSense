@@ -1,24 +1,27 @@
 ﻿"use client";
 
 import { motion } from "framer-motion";
-import { Bot, Info, TrendingDown, TrendingUp } from "lucide-react";
+import { Bot, Info, TrendingDown, TrendingUp, TriangleAlert } from "lucide-react";
 import type { VerdictResult } from "@/lib/types";
 import type { Evidence } from "@/lib/engine/history";
 import { cn, formatINR } from "@/lib/utils";
 
+/* The four-step verdict ramp, lit for the bottle surface. The old #ef4444 /
+   #f59e0b / #eab308 were raw Tailwind defaults: on dark navy they glowed like a
+   trading terminal. These are the same meanings in the brand's own light tints. */
 const SCALE = [
-  { label: "Skip", color: "#ef4444" },
-  { label: "Wait", color: "#f59e0b" },
-  { label: "Okay", color: "#eab308" },
-  { label: "Yes", color: "#22c55e" },
+  { label: "Skip", color: "#e07a6a" },
+  { label: "Wait", color: "#ddae5c" },
+  { label: "Okay", color: "#8fd9b6" },
+  { label: "Yes", color: "#34d399" },
 ];
 
 function labelFor(score: number | null): { text: string; color: string; knob: number } {
-  if (score === null) return { text: "Not enough data", color: "#94a3b8", knob: 0 };
-  if (score >= 78) return { text: "Buy now", color: "#22c55e", knob: 100 };
-  if (score >= 55) return { text: "Good", color: "#eab308", knob: 78 };
-  if (score >= 32) return { text: "Wait", color: "#f59e0b", knob: 55 };
-  return { text: "Skip", color: "#ef4444", knob: 18 };
+  if (score === null) return { text: "Not enough data", color: "#9fb2ab", knob: 0 };
+  if (score >= 78) return { text: "Buy now", color: "#34d399", knob: 100 };
+  if (score >= 55) return { text: "Good", color: "#8fd9b6", knob: 78 };
+  if (score >= 32) return { text: "Wait", color: "#ddae5c", knob: 55 };
+  return { text: "Skip", color: "#e07a6a", knob: 18 };
 }
 
 export function BuyVerdictCard({
@@ -41,7 +44,7 @@ export function BuyVerdictCard({
   const insight = evidence.filter((e) => e.kind !== "RECOMMENDATION");
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-[#0B1220] text-white shadow-[0_30px_80px_-30px_rgba(11,18,32,0.8)]">
+    <div className="overflow-hidden rounded-[12px] border border-[rgba(237,244,238,0.14)] bg-[var(--bg-terminal)] text-white shadow-card">
       <div className="grid gap-6 p-6 lg:grid-cols-[1fr_230px]">
         <div className="min-w-0">
           {/* header row */}
@@ -110,15 +113,16 @@ export function BuyVerdictCard({
           <div className="mt-4 flex flex-wrap gap-2">
             {verdict && (
               <>
-                <span className="rounded-lg border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-300">
+                <span className="rounded-[5px] border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-300">
                   Confidence: <span className="text-white">{verdict.confidence}</span>
                 </span>
-                <span className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300">
+                <span className="rounded-[5px] border border-[rgba(143,217,182,0.35)] bg-[rgba(143,217,182,0.10)] px-2.5 py-1 text-[11px] font-bold text-[#8fd9b6]">
                   {verdict.stats.count} recorded observations
                 </span>
                 {verdict.fakeDiscount && (
-                  <span className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300">
-                    ΓÜá Inflated MRP detected
+                  <span className="inline-flex items-center gap-1 rounded-[5px] border border-[rgba(221,174,92,0.4)] bg-[rgba(221,174,92,0.12)] px-2.5 py-1 text-[11px] font-bold text-[#ddae5c]">
+                    <TriangleAlert className="h-3 w-3" aria-hidden />
+                    Inflated MRP detected
                   </span>
                 )}
               </>

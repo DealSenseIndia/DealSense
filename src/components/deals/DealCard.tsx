@@ -17,7 +17,7 @@ export function DealCard({ deal }: { deal: DealRow }) {
   const isBuy = isHotDeal(deal.price, mrp);
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-card border border-hairline bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:shadow-[0_22px_55px_-26px_rgba(16,185,129,0.5)]">
+    <article className="group relative flex flex-col overflow-hidden rounded-card border border-hairline bg-card shadow-card transition-all duration-300 hover:border-emerald-400/40 hover:shadow-[0_22px_55px_-26px_rgba(16,185,129,0.5)]">
       <Link href={`/product/${deal.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-subtle">
         <ProductThumb
           imageUrl={deal.imageUrl}

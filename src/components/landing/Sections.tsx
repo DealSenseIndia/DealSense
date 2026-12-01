@@ -35,7 +35,7 @@ export function HowItWorks() {
           ].map((s) => (
             <div
               key={s.n}
-              className="rounded-2xl border border-hairline bg-card p-6 shadow-card transition-all hover:-translate-y-1 hover:border-emerald-400/50"
+              className="rounded-2xl border border-hairline bg-card p-6 shadow-card transition-all hover:border-emerald-400/50"
             >
               <div className="tabular text-[13px] font-black text-[var(--dw-green-mid)]">{s.n}</div>
               <h3 className="mt-2 text-[16px] font-extrabold text-headline">{s.t}</h3>

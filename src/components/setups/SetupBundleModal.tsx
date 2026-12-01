@@ -79,12 +79,12 @@ export function SetupBundleModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="bundle-title"
-      className="fixed inset-0 z-[70] grid place-items-end bg-slate-950/55 p-0 backdrop-blur-sm sm:place-items-center sm:p-6"
+      className="fixed inset-0 z-[70] grid place-items-end bg-[rgba(7,37,28,0.62)] p-0 sm:place-items-center sm:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] border border-hairline bg-card shadow-pop sm:rounded-[26px]">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[12px] border border-hairline bg-card shadow-pop sm:rounded-[12px]">
         <div className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-4 sm:px-6">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--dw-green-mid)]">

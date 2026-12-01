@@ -152,7 +152,7 @@ function Bar() {
       data-state={visible ? (finishing ? "finishing" : "loading") : "idle"}
     >
       <div
-        className="relative h-full origin-left rounded-r-full bg-[linear-gradient(90deg,#047857_0%,#10b981_45%,#34d399_78%,#a7f3d0_100%)] shadow-[0_0_12px_rgba(16,185,129,0.65)]"
+        className="relative h-full origin-left rounded-r-[2px] bg-[var(--dw-green-main)]"
         style={{
           width: `${progress}%`,
           opacity: visible ? 1 : 0,

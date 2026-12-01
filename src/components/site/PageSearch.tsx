@@ -33,7 +33,7 @@ export function PageSearch({
 
   return (
     <form onSubmit={go} className={cn("nova-frame", className)}>
-      <div className="nova-inner flex h-[54px] items-center gap-2 rounded-[19px] pl-2 pr-2 transition-shadow focus-within:shadow-[0_0_0_4px_rgba(16,185,129,0.12)]">
+      <div className="nova-inner flex h-[54px] items-center gap-2 rounded-[7px] pl-2 pr-2 transition-shadow focus-within:shadow-[0_0_0_4px_rgba(11,143,94,0.13)]">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]">
           <Search className="h-4 w-4" />
         </span>

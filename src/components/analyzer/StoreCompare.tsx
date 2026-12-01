@@ -18,7 +18,7 @@ export function StoreCompare({
   const primaryMeta = storeMeta(listing.merchant);
 
   return (
-    <div className="rounded-3xl border border-line bg-surface p-6 backdrop-blur-xl">
+    <div className="rounded-3xl border border-hairline bg-surface p-6">
       <h3 className="text-sm font-bold uppercase tracking-wider text-ink-muted">Store comparison</h3>
 
       <div className="mt-5 space-y-3">

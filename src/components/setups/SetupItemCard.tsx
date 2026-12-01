@@ -52,7 +52,7 @@ export function SetupItemCard({
   const freshLabel = item.observedAt ? `checked ${timeAgo(item.observedAt)}` : "observation recorded";
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-card border border-hairline bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/45 hover:shadow-[0_22px_55px_-28px_rgba(16,185,129,0.55)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-card border border-hairline bg-card shadow-card transition-all duration-300 hover:border-emerald-400/45 hover:shadow-[0_22px_55px_-28px_rgba(16,185,129,0.55)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-subtle">
         <ProductThumb
           imageUrl={item.imageUrl}
@@ -63,7 +63,7 @@ export function SetupItemCard({
           imageClassName="transition-transform duration-500 group-hover:scale-[1.04]"
         />
 
-        <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full border border-hairline bg-card/92 px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-secondary backdrop-blur">
+        <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-[5px] border border-hairline bg-card px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-secondary">
           {item.phase === 1 ? "Phase 1" : "Phase 2"} · {item.slotLabel}
         </span>
 

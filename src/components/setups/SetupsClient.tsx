@@ -89,7 +89,7 @@ const STYLE_PREVIEWS: Record<
     floor: "#dbe3ea",
     furniture: "#94a3b8",
     accent: "#0f172a",
-    light: "#10b981",
+    light: "#0b8f5e",
     overlay:
       "repeating-linear-gradient(90deg,rgba(100,116,139,0.13) 0 1px,transparent 1px 13px)",
     caption: "Light · clean · green accent",
@@ -118,7 +118,7 @@ const STYLE_PREVIEWS: Record<
     wall: "linear-gradient(120deg,#f8fafc 0%,#f1f5f9 50%,#ecfdf5 100%)",
     floor: "#d1d9e0",
     furniture: "#94a3b8",
-    accent: "#10b981",
+    accent: "#0b8f5e",
     light: "#facc15",
     overlay:
       "repeating-linear-gradient(135deg,rgba(148,163,184,0.12) 0 8px,transparent 8px 16px)",
@@ -370,10 +370,10 @@ export function SetupsClient({
     <>
       <div
         id="setup-builder"
-        className="scroll-mt-24 overflow-hidden rounded-[26px] border border-hairline bg-card shadow-lift"
+        className="scroll-mt-24 overflow-hidden rounded-[12px] border border-hairline bg-card shadow-lift"
       >
         {/* Builder head */}
-        <div className="flex flex-col gap-4 border-b border-hairline bg-[linear-gradient(120deg,rgba(16,185,129,0.07),rgba(45,212,191,0.035)_46%,transparent)] px-4 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+        <div className="flex flex-col gap-4 border-b border-hairline bg-[var(--bg-subtle)] px-4 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-mid)]">
               <Sparkles className="h-3.5 w-3.5" /> The builder
@@ -654,7 +654,7 @@ export function SetupsClient({
                         </span>
                       )}
                       {applying && (
-                        <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/25 backdrop-blur-[1px]">
+                        <span className="absolute inset-0 grid place-items-center rounded-[7px] bg-[rgba(7,37,28,0.55)]">
                           <Loader2 className="h-4 w-4 animate-spin text-white" />
                         </span>
                       )}
