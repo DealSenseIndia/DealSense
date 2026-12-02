@@ -5,7 +5,8 @@ import { ChevronRight, Plus } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { PageSearch } from "@/components/site/PageSearch";
 import { listAlerts } from "@/lib/db/queries";
-import { formatINR, timeAgo } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 export const metadata: Metadata = {
   title: "Track prices",
@@ -43,10 +44,11 @@ export default async function TrackPage() {
               Your <span className="text-gradient-brand">Alerts</span>
             </h1>
             <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed text-body">
-              We check the live price and message you the moment your target is hit.
+              Alerts aren&apos;t live yet. When they open, we&apos;ll check the live price and message
+              you the moment your target is hit.
             </p>
           </div>
-          <PageSearch className="w-full max-w-md" placeholder="Paste a link to start tracking…" />
+          <PageSearch className="w-full max-w-md" placeholder="Search a product to see its price history…" />
         </div>
 
         {alerts.length === 0 ? (
@@ -95,7 +97,7 @@ export default async function TrackPage() {
                     </div>
                     {a.lastTriggeredAt && (
                       <span className="text-[11.5px] font-semibold text-secondary">
-                        {timeAgo(a.lastTriggeredAt)}
+                        <Ago ts={a.lastTriggeredAt} />
                       </span>
                     )}
                   </div>

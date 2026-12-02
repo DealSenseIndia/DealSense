@@ -11,7 +11,8 @@ import { PriceSpark } from "@/components/ui/PriceSpark";
 import { StoreCompareBadge } from "@/components/ui/StoreCompareBadge";
 import type { DealRow } from "@/lib/db/deals";
 import { storeMeta } from "@/lib/config";
-import { cn, formatINR, timeAgo } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 type TabKey = "all" | "lows" | "drops" | "tracked";
 
@@ -170,7 +171,7 @@ export function LiveDeals({
                           </span>
                         ) : d.lastDropAt ? (
                           <span className="text-[10px] font-semibold text-[var(--dw-green-mid)]">
-                            dropped {timeAgo(d.lastDropAt)}
+                            dropped <Ago ts={d.lastDropAt} />
                           </span>
                         ) : null}
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted sm:hidden">
@@ -237,7 +238,7 @@ export function LiveDeals({
                         Recorded
                       </span>
                       <span className="tabular text-[11px] font-bold text-secondary">
-                        {timeAgo(d.lastSeenAt)}
+                        <Ago ts={d.lastSeenAt} />
                       </span>
                     </div>
 

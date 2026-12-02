@@ -1,4 +1,5 @@
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 import type { CheckInfo, Confidence, Freshness, Verdict } from "@/lib/types";
 import { storeMeta } from "@/lib/config";
 
@@ -159,7 +160,11 @@ export function CheckAgeBadge({
       ? recordedAt
         ? `Not checked yet · newest record ${recordDate(recordedAt)}`
         : "Not checked yet"
-      : `Checked ${timeAgo(check.checkedAt)}`;
+      : (
+          <>
+            Checked <Ago ts={check.checkedAt} />
+          </>
+        );
   return (
     <Pill
       tone={checkTone[check.state]}

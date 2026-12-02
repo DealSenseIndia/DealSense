@@ -12,7 +12,8 @@ import { StoreLogo } from "@/components/ui/StoreLogo";
 import { StorePlaceholder } from "@/components/ui/StorePlaceholder";
 import type { DealRow } from "@/lib/db/deals";
 import { storeMeta } from "@/lib/config";
-import { formatINR, timeAgo } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 export interface FeaturedDeal {
   title: string;
@@ -348,9 +349,13 @@ export function Hero({
                     {featured?.lastDrop ? "Last recorded drop" : "Price watch"}
                   </div>
                   <div className="my-px text-[10px] text-muted">
-                    {featured?.lastDrop
-                      ? `${featured.live ? "Checked" : "Recorded"} ${timeAgo(featured.lastDrop.at)}`
-                      : "No drop recorded yet"}
+                    {featured?.lastDrop ? (
+                      <>
+                        {featured.live ? "Checked" : "Recorded"} <Ago ts={featured.lastDrop.at} />
+                      </>
+                    ) : (
+                      "No drop recorded yet"
+                    )}
                   </div>
                   <div className="tabular text-[11.5px] font-extrabold leading-tight text-[var(--dw-green-bot)]">
                     {featured?.lastDrop
@@ -480,7 +485,7 @@ export function Hero({
                         {formatINR(d.price)}
                       </span>
                       <span className="whitespace-nowrap text-[9.5px] font-medium text-muted">
-                        {d.lastSeenAt ? timeAgo(d.lastSeenAt) : "no check yet"}
+                        {d.lastSeenAt ? <Ago ts={d.lastSeenAt} /> : "no check yet"}
                       </span>
                       <ArrowUpRight className="h-3 w-3 shrink-0 text-muted transition-colors group-hover:text-[var(--dw-green-main)]" />
                     </Link>

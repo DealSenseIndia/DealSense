@@ -57,12 +57,13 @@ function firstDrawableRange(points: PricePoint[]): RangeKey {
   return "ALL";
 }
 
+/** Indian calendar day, pinned so the label never shifts with the server's zone. */
 function dayLabel(t: number, long = false): string {
   return new Date(t).toLocaleDateString(
     "en-IN",
     long
-      ? { day: "numeric", month: "short", year: "numeric" }
-      : { day: "numeric", month: "short" },
+      ? { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }
+      : { day: "numeric", month: "short", timeZone: "Asia/Kolkata" },
   );
 }
 

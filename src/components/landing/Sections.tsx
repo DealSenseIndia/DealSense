@@ -57,7 +57,7 @@ export function Faq() {
     },
     {
       q: "How does the price-drop alert work?",
-      a: "We re-check a tracked product on a schedule. When the price on the store falls below your target, we message you on Telegram.",
+      a: "It isn't live yet. When it opens, we'll re-check a tracked product on a schedule and message you on Telegram the moment the store price falls below your target. Until then we'd rather say so than take your details for a promise we can't keep.",
     },
     {
       q: "What is true landed cost?",

@@ -260,7 +260,11 @@ export function PriceChart({
 
           {datePoints.map((d, i) => (
             <text key={i} x={d.x} y={H - 8} textAnchor="middle" fontSize="10.5" fill="#64748B">
-              {new Date(d.t).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+              {new Date(d.t).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                timeZone: "Asia/Kolkata",
+              })}
             </text>
           ))}
 
@@ -405,6 +409,7 @@ export function PriceChart({
                 day: "numeric",
                 month: "short",
                 year: "numeric",
+                timeZone: "Asia/Kolkata",
               })}
             </div>
           </div>

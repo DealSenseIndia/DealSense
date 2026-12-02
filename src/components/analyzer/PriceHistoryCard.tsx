@@ -339,11 +339,17 @@ function Chart({
     // X axis: month labels at even steps, skipping a repeat of the same month.
     const xCount = 6;
     const xLabels: { t: number; x: number; label: string }[] = [];
+    // Pinned to Indian time: the server runs in UTC, so a local getMonth() here
+    // would label the axis one month behind the browser near a month boundary.
+    const istMonth = new Intl.DateTimeFormat("en-US", {
+      month: "numeric",
+      timeZone: "Asia/Kolkata",
+    });
     let lastMonth = "";
     for (let i = 0; i < xCount; i++) {
       const t = minT + ((maxT - minT) * i) / (xCount - 1);
       const d = new Date(t);
-      const month = MONTHS[d.getMonth()];
+      const month = MONTHS[Number(istMonth.format(d)) - 1];
       const label = month === lastMonth ? "" : month;
       lastMonth = month;
       xLabels.push({ t, x: x(t), label });

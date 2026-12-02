@@ -1,4 +1,6 @@
-import { cn, formatINR, timeAgo } from "@/lib/utils";
+import type { ReactNode } from "react";
+import { cn, formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 /**
  * The Shelf Tape signature: a die-cut retail tag.
@@ -57,7 +59,13 @@ export function PriceTag({
 }: PriceTagProps) {
   const md = size === "md";
   const hasPrice = typeof price === "number" && Number.isFinite(price) && price > 0;
-  const freshness = checkedLabel ?? (checkedAt ? `Checked ${timeAgo(checkedAt)}` : null);
+  const freshness: ReactNode =
+    checkedLabel ??
+    (checkedAt ? (
+      <>
+        Checked <Ago ts={checkedAt} />
+      </>
+    ) : null);
   const struck =
     typeof mrp === "number" && Number.isFinite(mrp) && hasPrice && mrp > (price as number);
 

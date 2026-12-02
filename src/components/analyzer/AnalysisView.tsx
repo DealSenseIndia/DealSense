@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import type { AnalysisResult } from "@/lib/types";
 import { storeMeta } from "@/lib/config";
-import { cn, formatINR, timeAgo } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 import { FreshnessBadge, Tag } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { StoreLogo } from "@/components/ui/StoreLogo";
@@ -183,9 +184,13 @@ export function AnalysisView({
               View deal on {meta.name} <ArrowRight className="h-4 w-4" />
             </ButtonLink>
             <p className="mt-2 text-center text-[10.5px] font-semibold text-muted">
-              {listing.lastCheckedAt
-                ? `Verified ${timeAgo(listing.lastCheckedAt)} · confirm at checkout`
-                : `Last recorded price · confirm at checkout`}
+              {listing.lastCheckedAt ? (
+                <>
+                  Verified <Ago ts={listing.lastCheckedAt} /> · confirm at checkout
+                </>
+              ) : (
+                "Last recorded price · confirm at checkout"
+              )}
             </p>
           </div>
         </div>

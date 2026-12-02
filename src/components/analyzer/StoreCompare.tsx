@@ -3,7 +3,8 @@
 import { ExternalLink } from "lucide-react";
 import type { AnalysisResult } from "@/lib/types";
 import { storeMeta } from "@/lib/config";
-import { formatINR, timeAgo } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 import { ButtonLink } from "@/components/ui/Button";
 
 export function StoreCompare({
@@ -83,7 +84,13 @@ function Row({
           )}
         </div>
         <div className="text-xs text-ink-muted">
-          {checkedAt ? `Verified ${timeAgo(checkedAt)}` : "Awaiting verification"}
+          {checkedAt ? (
+            <>
+              Verified <Ago ts={checkedAt} />
+            </>
+          ) : (
+            "Awaiting verification"
+          )}
         </div>
       </div>
       <div className="text-right">

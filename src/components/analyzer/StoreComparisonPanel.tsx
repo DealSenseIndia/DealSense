@@ -3,7 +3,8 @@ import { StoreLogo } from "@/components/ui/StoreLogo";
 import { Rating } from "@/components/ui/Rating";
 import type { StoreComparison, StoreOffer } from "@/lib/db/compare";
 import { discountFromMrp, saneMrp } from "@/lib/deal-honesty";
-import { cn, formatINR, timeAgo } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 /**
  * Compare the plain price of this exact product across every store we track
@@ -167,7 +168,13 @@ function OfferRow({ offer, primary }: { offer: StoreOffer; primary: boolean }) {
           <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <Rating rating={offer.rating} reviewCount={offer.reviewCount} />
             <span className="text-[10.5px] font-semibold text-muted">
-              {offer.lastCheckedAt ? `Checked ${timeAgo(offer.lastCheckedAt)}` : "From history"}
+              {offer.lastCheckedAt ? (
+                <>
+                  Checked <Ago ts={offer.lastCheckedAt} />
+                </>
+              ) : (
+                "From history"
+              )}
             </span>
           </div>
         </div>

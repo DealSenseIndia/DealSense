@@ -84,7 +84,7 @@ export default async function LivePage() {
         </header>
 
         <div className="mt-7">
-          <LiveFeed initial={deals} initialResolved />
+          <LiveFeed initial={deals} initialResolved serverNow={Date.now()} />
         </div>
 
         <section className="mt-10 grid gap-3 sm:grid-cols-3">

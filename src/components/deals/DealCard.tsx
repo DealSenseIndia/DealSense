@@ -7,7 +7,8 @@ import { ProductThumb } from "@/components/ui/ProductThumb";
 import { Rating } from "@/components/ui/Rating";
 import { PriceSpark } from "@/components/ui/PriceSpark";
 import { StoreCompareBadge } from "@/components/ui/StoreCompareBadge";
-import { cn, formatINR, timeAgo } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 export function DealCard({ deal }: { deal: DealRow }) {
   const isLow = deal.observations >= 3 && deal.low !== null && deal.price <= deal.low;
@@ -101,7 +102,7 @@ export function DealCard({ deal }: { deal: DealRow }) {
 
         <p className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-muted">
           <Clock3 className="h-3 w-3 shrink-0" />
-          Price recorded {timeAgo(deal.lastSeenAt)}
+          Price recorded <Ago ts={deal.lastSeenAt} />
         </p>
 
         <a

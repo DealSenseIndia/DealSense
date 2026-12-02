@@ -12,7 +12,8 @@ import { getHistorySpotlight } from "@/lib/db/spotlight";
 import { findEvents } from "@/lib/engine/insights";
 import { storeMeta } from "@/lib/config";
 import { discountFromMrp, saneMrp } from "@/lib/deal-honesty";
-import { formatINR, timeAgo } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 export const metadata: Metadata = {
   title: "Price history",
@@ -138,9 +139,12 @@ export default async function PriceHistoryPage() {
 
                   <p className="mt-2 text-[10px] leading-relaxed text-muted lg:mt-2.5 lg:text-[10.5px]">
                     {spotlight.points} pts · {spotlight.spanDays} days
-                    {spotlight.lastDrop
-                      ? ` · last drop ${formatINR(spotlight.lastDrop.amount)} ${timeAgo(spotlight.lastDrop.at)}`
-                      : ""}
+                    {spotlight.lastDrop ? (
+                      <>
+                        {" · last drop "}
+                        {formatINR(spotlight.lastDrop.amount)} <Ago ts={spotlight.lastDrop.at} />
+                      </>
+                    ) : null}
                   </p>
 
                   <Link
@@ -213,7 +217,7 @@ export default async function PriceHistoryPage() {
                     <PriceSpark series={d.spark} width={140} height={26} className="w-full" />
                   </div>
                   <div className="mt-1 text-[10px] font-semibold text-muted">
-                    {d.observations} pts · {timeAgo(d.lastSeenAt ?? Date.now())}
+                    {d.observations} pts · <Ago ts={d.lastSeenAt} />
                   </div>
                 </Link>
               ))}

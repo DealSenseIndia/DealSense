@@ -6,7 +6,8 @@ import { ProductThumb } from "@/components/ui/ProductThumb";
 import { Rating } from "@/components/ui/Rating";
 import { StoreCompareBadge } from "@/components/ui/StoreCompareBadge";
 import type { DealRow } from "@/lib/db/deals";
-import { cn, formatINR, timeAgo } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 /**
  * "Today's Biggest Price Drops" — the DealSense 1.0 feed header, with real
@@ -108,7 +109,7 @@ export function DealsMovingNow({
               </div>
               {d.lastDropAt && (
                 <div className="mt-0.5 text-[10px] font-semibold text-muted">
-                  dropped {timeAgo(d.lastDropAt)}
+                  dropped <Ago ts={d.lastDropAt} />
                 </div>
               )}
             </Link>

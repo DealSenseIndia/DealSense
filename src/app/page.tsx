@@ -176,7 +176,7 @@ export default async function HomePage() {
 
       <section className="py-8">
         <Container size="wide">
-          <LiveFeed variant="rail" showHeader trackedAge={trackedAge} />
+          <LiveFeed variant="rail" showHeader trackedAge={trackedAge} serverNow={Date.now()} />
         </Container>
       </section>
 

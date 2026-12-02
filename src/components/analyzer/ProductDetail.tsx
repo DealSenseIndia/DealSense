@@ -9,7 +9,7 @@ import type { VariantSibling } from "@/lib/db/variantSiblings";
 import { parseTitleVariant } from "@/lib/db/variantSiblings";
 import { storeMeta } from "@/lib/config";
 import { buildOptions, variantMatches } from "@/lib/db/variants";
-import { timeAgo } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 import {
   analysisBullets,
   findEvents,
@@ -339,9 +339,13 @@ export function ProductDetail({
                 stale ? "font-semibold text-amber-700 dark:text-amber-300" : "text-muted"
               }`}
             >
-              {stale
-                ? `Newest price on record is ${ageDays} days old — it may have moved since. `
-                : `Price last recorded ${latestPoint ? timeAgo(latestPoint) : "—"}. `}
+              {stale ? (
+                `Newest price on record is ${ageDays} days old — it may have moved since. `
+              ) : (
+                <>
+                  Price last recorded {latestPoint ? <Ago ts={latestPoint} /> : "—"}.{" "}
+                </>
+              )}
               {points.length} points from {meta.name}
             </p>
           );

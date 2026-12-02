@@ -24,6 +24,7 @@ export function LiveFeed({
   showHeader = false,
   trackedAge,
   initialResolved = false,
+  serverNow,
 }: {
   initial?: LiveDealCard[];
   variant?: "page" | "rail";
@@ -34,11 +35,18 @@ export function LiveFeed({
   trackedAge?: string;
   /** The server already knows the answer; do not show a skeleton first. */
   initialResolved?: boolean;
+  /**
+   * The server's clock at render time. Seeding `now` from it makes the first
+   * client render byte-identical to the server's; reading `Date.now()` here
+   * instead would age every "checked 33m ago" by the cache window and break
+   * hydration. The effect below swaps in the real clock straight after mount.
+   */
+  serverNow?: number;
 }) {
   const [deals, setDeals] = useState<LiveDealCard[]>(initial);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(initial.length === 0 && !initialResolved);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => serverNow ?? Date.now());
 
   // Freshness is derived from the cards' own store-check timestamps, never from
   // when this page was rendered. A published snapshot can carry checks that are
@@ -108,6 +116,7 @@ export function LiveFeed({
       }
     }
 
+    setNow(Date.now());
     refresh();
     const poll = window.setInterval(refresh, 45_000);
     const tick = window.setInterval(() => setNow(Date.now()), 30_000);

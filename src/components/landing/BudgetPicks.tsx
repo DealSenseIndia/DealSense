@@ -10,7 +10,8 @@ import { Rating } from "@/components/ui/Rating";
 import { StoreCompareBadge } from "@/components/ui/StoreCompareBadge";
 import type { BudgetBand } from "@/lib/db/deals";
 import { storeMeta } from "@/lib/config";
-import { formatINR, timeAgo } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
+import { Ago } from "@/components/ui/Ago";
 
 /**
  * A live, budget-first slice of the catalogue. Every tab is ranked by the
@@ -167,7 +168,11 @@ export function BudgetPicks({ bands }: { bands: BudgetBand[] }) {
                         {atLow
                           ? "lowest price in our record"
                           : recentDrop && d.lastDropAt
-                            ? `dropped ${timeAgo(d.lastDropAt)}`
+                            ? (
+                                <>
+                                  dropped <Ago ts={d.lastDropAt} />
+                                </>
+                              )
                             : `${d.observations} price points tracked`}
                       </div>
                     </div>
