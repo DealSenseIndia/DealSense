@@ -1,7 +1,10 @@
 /**
  * Publish from the PC — step 1 of 2.
  *
- *   npx tsx scripts/publish-snapshot.ts [--db data/dealsense-local.db]
+ *   npx tsx scripts/publish-snapshot.ts [--db data/dealsense-local.db] [--freeze]
+ *
+ * `--freeze` snapshots the working file first, so a publish is consistent even
+ * while `capture-loop` is still writing to it.
  *
  * Reads the working SQLite database on this machine and writes a compact,
  * deterministic read-model into `snapshot/`. That directory is what gets
@@ -44,7 +47,7 @@ if (!url.startsWith("file:")) {
   console.error(`publish-snapshot only reads a local file database, got a remote URL. Aborting.`);
   process.exit(1);
 }
-const client = createClient({ url });
+let client = createClient({ url });
 
 const rows = async (sql: string) => (await client.execute(sql)).rows as Record<string, unknown>[];
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
@@ -96,7 +99,23 @@ readPrevious(OUT);
 
 (async () => {
   const started = Date.now();
-  const dbPath = url.replace(/^file:/, "");
+  let dbPath = url.replace(/^file:/, "");
+
+  /**
+   * Capture writes while we export. Reading the live file query-by-query would
+   * let a product land between two reads and leave its points orphaned, so
+   * `--freeze` takes one consistent copy first and exports from that.
+   */
+  if (args.includes("--freeze")) {
+    const frozen = path.resolve("data/publish-source.db");
+    if (existsSync(frozen)) rmSync(frozen, { force: true });
+    await client.execute(`VACUUM INTO '${frozen.replace(/'/g, "''")}'`);
+    client.close();
+    client = createClient({ url: `file:${frozen}` });
+    dbPath = frozen;
+    console.log("froze a consistent copy (capture may keep writing)");
+  }
+
   console.log(`reading ${dbPath}`);
 
   const products = (await rows("SELECT * FROM products ORDER BY slug")).map((p) => ({

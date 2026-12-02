@@ -34,6 +34,7 @@
     "identity:merge-products": "tsx scripts/product-merge.ts",
     "telegram:setup": "tsx scripts/telegram-setup.ts",
     "worker:local": "tsx scripts/local-worker.ts",
+    "capture:loop": "tsx scripts/capture-loop.ts",
     "db:restore": "tsx scripts/restore-backup.ts",
     "publish:snapshot": "tsx scripts/publish-snapshot.ts",
     "build:snapshot-db": "tsx scripts/build-snapshot-db.ts"
