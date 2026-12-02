@@ -937,3 +937,148 @@ h1, h2, .display {
 html {
   scroll-padding-top: 88px;
 }
+
+/* ==================================================================== */
+/* SMART SETUPS UPGRADE — appended block.                                */
+/* Nothing above this line is edited or removed. These rules are scoped  */
+/* to the setups surface (`.setup-*`) so no other page changes.          */
+/* ==================================================================== */
+
+/* A thumb you can actually hit with a thumb. The base .setup-range draws
+   an 18px knob on a 6px track; at 390px that is a 22px-tall control, which
+   is under the 44px target the rest of the site holds itself to. Same
+   specificity as the base rules, later in the file, so this wins. */
+.setup-range-lg {
+  height: 32px;
+}
+.setup-range-lg::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+}
+.setup-range-lg::-webkit-slider-thumb {
+  height: 26px;
+  width: 26px;
+  margin-top: -10px;
+  border-radius: 5px;
+}
+.setup-range-lg::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+}
+.setup-range-lg::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+}
+.setup-range-lg::-moz-range-thumb {
+  height: 22px;
+  width: 22px;
+  border-radius: 5px;
+}
+
+/* One focus ring for every control on the setups surface, matching the
+   ring .btn-cta already uses. Applied on top of native semantics only. */
+.setup-focus:focus-visible {
+  outline: 2px solid var(--dw-green-main);
+  outline-offset: 2px;
+}
+
+/* --verdict-wait is #a86a12 in light, which measures 4.43:1 on paper —
+   under AA for the 12–13px copy it labels. Dark already passes at 7.97:1,
+   so only the light value needs a darker ink. */
+.setup-wait-ink {
+  color: #8c570d;
+}
+:root[data-theme="dark"] .setup-wait-ink {
+  color: var(--verdict-wait);
+}
+
+/* Tinted notice surfaces for the setups results. Written as literal rgba so
+   no minifier can drop a color-mix() and leave the notice unstyled. */
+.setup-note-wait {
+  background: rgba(168, 106, 18, 0.08);
+  border-color: rgba(168, 106, 18, 0.34);
+}
+:root[data-theme="dark"] .setup-note-wait {
+  background: rgba(224, 169, 79, 0.1);
+  border-color: rgba(224, 169, 79, 0.34);
+}
+.setup-note-avoid {
+  background: rgba(178, 58, 44, 0.07);
+  border-color: rgba(178, 58, 44, 0.34);
+}
+:root[data-theme="dark"] .setup-note-avoid {
+  background: rgba(232, 119, 106, 0.1);
+  border-color: rgba(232, 119, 106, 0.34);
+}
+
+/* The room rail swipes on a phone. Keep the scrollbar discoverable rather
+   than hiding it — a hidden scroll affordance is how twenty rooms become a
+   wall you cannot see the end of. */
+.setup-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.setup-rail::-webkit-scrollbar {
+  height: 6px;
+}
+.setup-rail::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+  border: 0;
+}
+@media (min-width: 1024px) {
+  .setup-rail {
+    scrollbar-width: auto;
+  }
+}
+
+/* Verdict chips, shared by the item card, the alternatives panel and the
+   bundle modal. Previously each file carried its own copy and two of them
+   reached for raw sky-* / red-300, which are off-palette and (red-300 in
+   dark) fail contrast. Every pair below was measured against its own fill:
+   light >= 5.1:1, dark >= 5.5:1. */
+.setup-verdict-buy {
+  border-color: rgba(6, 112, 73, 0.34);
+  background: #d6f2e3;
+  color: #067049;
+}
+.setup-verdict-fair {
+  border-color: rgba(31, 111, 139, 0.34);
+  background: rgba(31, 111, 139, 0.1);
+  color: #1f6f8b;
+}
+.setup-verdict-wait {
+  border-color: rgba(168, 106, 18, 0.34);
+  background: rgba(168, 106, 18, 0.1);
+  color: #8c570d;
+}
+.setup-verdict-avoid {
+  border-color: rgba(178, 58, 44, 0.34);
+  background: rgba(178, 58, 44, 0.09);
+  color: #b23a2c;
+}
+.setup-verdict-insufficient {
+  border-color: var(--border-card);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+:root[data-theme="dark"] .setup-verdict-buy {
+  border-color: rgba(52, 211, 153, 0.34);
+  background: rgba(52, 211, 153, 0.14);
+  color: #34d399;
+}
+:root[data-theme="dark"] .setup-verdict-fair {
+  border-color: rgba(107, 199, 224, 0.34);
+  background: rgba(107, 199, 224, 0.12);
+  color: #6bc7e0;
+}
+:root[data-theme="dark"] .setup-verdict-wait {
+  border-color: rgba(224, 169, 79, 0.34);
+  background: rgba(224, 169, 79, 0.12);
+  color: #e0a94f;
+}
+:root[data-theme="dark"] .setup-verdict-avoid {
+  border-color: rgba(232, 119, 106, 0.34);
+  background: rgba(232, 119, 106, 0.12);
+  color: #e8776a;
+}

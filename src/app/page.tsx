@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { unstable_cache } from "next/cache";
+import { guardedCache, hasArrays } from "@/lib/cache";
 import { Container } from "@/components/ui/Container";
 import { LiveFeed } from "@/components/live/LiveFeed";
 import { Hero, type FeaturedDeal } from "@/components/landing/Hero";
@@ -63,24 +63,29 @@ async function collectHomeData() {
   return { shelves, drops, lows, platform, facets, live, budget, spotlight };
 }
 
-const loadHomeData = unstable_cache(
-  async () => {
-    try {
-      return await collectHomeData();
-    } catch {
-      // A remote database can drop a socket mid-read. One clean retry turns a
-      // transient blip into a normal page instead of a 500 for everyone who
-      // arrives in the same window.
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      return await collectHomeData();
-    }
-  },
-  ["homepage-data-v8"],
+async function collectHomeDataResilient() {
+  try {
+    return await collectHomeData();
+  } catch {
+    // A remote database can drop a socket mid-read. One clean retry turns a
+    // transient blip into a normal page instead of a 500 for everyone who
+    // arrives in the same window.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return await collectHomeData();
+  }
+}
+
+const loadHomeData = guardedCache(
+  collectHomeDataResilient,
+  ["homepage-data-v9"],
   // Matches the sync cadence: prices in our own record move at most every 20
   // minutes, so a landing page rebuilt on the same beat is never behind the
   // data it is showing — and the cron warm-up keeps a visitor from paying the
   // rebuild cost.
   { revalidate: 1200 },
+  (v) =>
+    hasArrays(v, ["shelves", "drops", "lows", "platform", "live", "budget"]) &&
+    typeof (v as { facets?: { total?: unknown } }).facets?.total === "number",
 );
 
 export default async function HomePage() {

@@ -1,14 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["bom1"],
-  "crons": [
-    {
-      "path": "/api/cron/sync?limit=5",
-      "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/refresh?limit=2",
-      "schedule": "0 3 * * *"
-    }
-  ]
+  "regions": ["bom1"]
 }

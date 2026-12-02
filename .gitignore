@@ -11,6 +11,7 @@ node_modules
 data/*.db
 data/*.db-*
 data/*.sqlite
+data/runtime.stamp
 .vercel
 next-env.d.ts
 tsconfig.tsbuildinfo

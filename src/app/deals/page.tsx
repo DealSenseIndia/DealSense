@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Zap } from "lucide-react";
-import { unstable_cache } from "next/cache";
+import { guardedCache, hasArrays } from "@/lib/cache";
 import { Container } from "@/components/ui/Container";
 import { PageSearch } from "@/components/site/PageSearch";
 import { DealGrid } from "@/components/deals/DealGrid";
@@ -22,30 +22,35 @@ export const maxDuration = 30;
  * a twenty-minute sync, so this cannot show a number the database no longer
  * holds; it just stops every visitor paying for the same read.
  */
-const loadDeals = unstable_cache(
-  async (
-    priceMax: number | null,
-    discountMin: number | null,
-    store: string | null,
-    category: string | null,
-    multiStore: boolean,
-    sort: string | null,
-  ) => {
-    const [deals, facets] = await Promise.all([
-      getFilteredDeals({
-        priceMax: priceMax ?? undefined,
-        discountMin: discountMin ?? undefined,
-        store: store ?? undefined,
-        category: category ?? undefined,
-        multiStore,
-        sort: (sort ?? undefined) as "drop" | "allTimeLow" | "discount" | "history" | undefined,
-      }),
-      getFilterFacets(),
-    ]);
-    return { deals, facets };
-  },
-  ["deals-page-v1"],
+interface DealQuery {
+  priceMax: number | null;
+  discountMin: number | null;
+  store: string | null;
+  category: string | null;
+  multiStore: boolean;
+  sort: string | null;
+}
+
+async function readDeals(q: DealQuery) {
+  const [deals, facets] = await Promise.all([
+    getFilteredDeals({
+      priceMax: q.priceMax ?? undefined,
+      discountMin: q.discountMin ?? undefined,
+      store: q.store ?? undefined,
+      category: q.category ?? undefined,
+      multiStore: q.multiStore,
+      sort: (q.sort ?? undefined) as "drop" | "allTimeLow" | "discount" | "history" | undefined,
+    }),
+    getFilterFacets(),
+  ]);
+  return { deals, facets };
+}
+
+const loadDeals = guardedCache(
+  readDeals,
+  ["deals-page-v2"],
   { revalidate: 120 },
+  (v) => hasArrays(v, ["deals"]) && typeof (v as { facets?: { total?: unknown } }).facets?.total === "number",
 );
 
 export default async function DealsPage({
@@ -68,14 +73,14 @@ export default async function DealsPage({
   const multiStore = sp.multiStore === "1";
   const sort = sp.sort as "drop" | "allTimeLow" | "discount" | "history" | undefined;
 
-  const { deals, facets } = await loadDeals(
-    priceMax ?? null,
-    discountMin ?? null,
-    store ?? null,
-    category ?? null,
+  const { deals, facets } = await loadDeals({
+    priceMax: priceMax ?? null,
+    discountMin: discountMin ?? null,
+    store: store ?? null,
+    category: category ?? null,
     multiStore,
-    sort ?? null,
-  );
+    sort: sort ?? null,
+  });
 
   return (
     <section className="relative py-12">

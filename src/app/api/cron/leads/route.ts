@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ingestLeads } from "@/lib/leads";
+import { snapshotSkip } from "@/lib/api/cron";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export async function GET(req: Request) {
   if (!secret || provided !== secret) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+
+  const skip = snapshotSkip();
+  if (skip) return skip;
 
   const raw = Number(url.searchParams.get("limit") ?? 3);
   const limit = Math.min(Math.max(Number.isFinite(raw) ? Math.trunc(raw) : 3, 1), 5);

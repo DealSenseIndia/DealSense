@@ -25,12 +25,27 @@ const nextConfig: NextConfig = {
   },
   // The blog reads markdown from disk at build time, and the sitemap reads the
   // same folder at request time. Keep those files in the serverless bundle.
+  //
+  // `data/runtime.db` is the published read-model, rebuilt from the committed
+  // `snapshot/` directory by `npm run prebuild`. Every route that reads prices
+  // needs it traced into its bundle, because the deployed site reads that file
+  // instead of querying the hosted database.
   outputFileTracingIncludes: {
-    "/sitemap.xml": ["./content/blog/**/*.md"],
+    "/sitemap.xml": ["./content/blog/**/*.md", "./data/runtime.db", "./snapshot/meta.json"],
     "/blog/**": ["./content/blog/**/*.md"],
     // Product and category pages read journal front matter for related posts.
-    "/product/**": ["./content/blog/**/*.md"],
-    "/categories/**": ["./content/blog/**/*.md"],
+    "/product/**": ["./content/blog/**/*.md", "./data/runtime.db", "./snapshot/meta.json"],
+    "/categories/**": ["./content/blog/**/*.md", "./data/runtime.db", "./snapshot/meta.json"],
+    "/": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/deals/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/live/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/setups/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/brands/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/price-history/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/track/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/search/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/analyze/**": ["./data/runtime.db", "./snapshot/meta.json"],
+    "/api/**": ["./data/runtime.db", "./snapshot/meta.json"],
   },
   // Leaves that were merged into their canonical name keep their old URLs.
   async redirects() {

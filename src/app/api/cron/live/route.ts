@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { promoteLiveDeals, verifyLiveDeals } from "@/lib/live";
+import { snapshotSkip } from "@/lib/api/cron";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export async function GET(req: Request) {
   if (!secret || provided !== secret) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+
+  const skip = snapshotSkip();
+  if (skip) return skip;
 
   // 0 is a valid instruction ("do none of this"), so it cannot fall through a
   // `|| default` — that bug turned promote=0 into promote=3 during testing.

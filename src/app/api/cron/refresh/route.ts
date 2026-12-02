@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runRefreshCycle } from "@/lib/engine/worker";
+import { snapshotSkip } from "@/lib/api/cron";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export async function GET(req: Request) {
   if (secret && provided !== secret) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+
+  const skip = snapshotSkip();
+  if (skip) return skip;
 
   const limit = Math.min(Number(url.searchParams.get("limit") ?? 4) || 4, 10);
   try {

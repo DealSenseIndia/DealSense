@@ -11,6 +11,11 @@ import type { LiveDealCard } from "@/lib/live";
  * The live feed. Re-fetches itself every 45 seconds and re-renders the
  * relative times every 30, so "verified 3m ago" is never a lie. The server
  * only returns prices re-checked in the last 20 minutes.
+ *
+ * A published-snapshot deployment serves checks captured on the owner's PC,
+ * which can be older than that window. The feed then labels itself by the real
+ * check date instead of claiming to be live, and every card keeps its own
+ * "checked 3h ago" stamp. Nothing here invents a fresher timestamp.
  */
 export function LiveFeed({
   initial = [],
@@ -35,6 +40,13 @@ export function LiveFeed({
   const [loading, setLoading] = useState(initial.length === 0 && !initialResolved);
   const [now, setNow] = useState(() => Date.now());
 
+  // Freshness is derived from the cards' own store-check timestamps, never from
+  // when this page was rendered. A published snapshot can carry checks that are
+  // hours old; those are labelled with their real date and lose the live pulse
+  // rather than being called "verified minutes ago".
+  const newestCheck = deals.length ? Math.max(...deals.map((d) => d.verifiedAt)) : null;
+  const fresh = newestCheck !== null && now - newestCheck <= 20 * 60 * 1000;
+
   // The heading follows the list, never the other way round: with no rows it
   // says what we are tracking and when it was last checked, with no pulse.
   const header = showHeader ? (
@@ -42,11 +54,15 @@ export function LiveFeed({
       <div>
         {deals.length > 0 ? (
           <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-mid)]">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            </span>
-            Live · verified minutes ago
+            {fresh ? (
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              </span>
+            ) : (
+              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            )}
+            {fresh ? "Live · verified minutes ago" : `Checked ${checkedOn(newestCheck)}`}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">
@@ -55,11 +71,13 @@ export function LiveFeed({
           </span>
         )}
         <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.03em] text-headline">
-          {deals.length > 0 ? "Drops we just checked" : "Shelves we track"}
+          {deals.length > 0 ? (fresh ? "Drops we just checked" : "Drops we last checked") : "Shelves we track"}
         </h2>
         <p className="mt-1 text-[12.5px] text-secondary">
           {deals.length > 0
-            ? "At or near their own recorded low, re-read from the store in the last twenty minutes."
+            ? fresh
+              ? "At or near their own recorded low, re-read from the store in the last twenty minutes."
+              : `At or near their own recorded low. These prices were read from the store on ${checkedOn(newestCheck)}; each card shows its own check time.`
             : "No store check in the last twenty minutes, so the live feed is empty. Every tracked price is dated on each card."}
         </p>
       </div>
@@ -166,8 +184,9 @@ export function LiveFeed({
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-[10px] text-muted">
         <RefreshCw className={cn("h-3 w-3", loading && "animate-spin")} />
-        Updated {updatedAt ? ago(updatedAt, now) : "just now"} · every card checked within the last
-        20 minutes
+        {fresh
+          ? `Updated ${updatedAt ? ago(updatedAt, now) : "just now"} · every card checked within the last 20 minutes`
+          : `Newest store check ${ago(newestCheck ?? now, now)} · ${checkedOn(newestCheck)} · each card carries its own check time`}
       </p>
     </div>
   );
@@ -238,6 +257,17 @@ function ago(ts: number, now: number): string {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
   return `${Math.floor(h / 24)}d ago`;
+}
+
+/** An absolute date, so an older check is never described as "just now". */
+function checkedOn(ts: number | null): string {
+  if (ts === null) return "date unknown";
+  return new Date(ts).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
 }
 
 function left(expiresAt: number, now: number): string | null {

@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { buildSetupCached } from "@/lib/setups/cached";
 import { getSetupSpace, isSetupSpace, listSetupSpaces } from "@/lib/setups/blueprints";
 import { budgetVariants, setupHref } from "@/lib/setups/seo";
+import { recordDate } from "@/components/setups/verdict";
 import { site } from "@/lib/config";
 import { formatINR } from "@/lib/utils";
 
@@ -58,6 +59,7 @@ const REASON_LABEL: Record<string, string> = {
   NO_MATCHING_PRODUCT: "Not tracked yet",
   OUT_OF_BUDGET_RANGE: "No match in this price band",
   ONLY_POOR_DEALS: "Only poor deals right now",
+  COVERED_BY_PROCESSOR: "Covered by the processor",
 };
 
 export default async function SetupGuidePage({ params }: { params: Promise<Params> }) {
@@ -70,6 +72,7 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
   const essentials = tier.items.filter((i) => i.phase === 1);
   const extras = tier.items.filter((i) => i.phase === 2);
   const open = tier.unfilled.filter((u) => u.reason !== "COVERED_BY_PROCESSOR");
+  const covered = tier.unfilled.filter((u) => u.reason === "COVERED_BY_PROCESSOR");
   const path = setupHref(space.key, budget);
   const variants = budgetVariants(space.key).filter((b) => b !== budget);
   const others = listSetupSpaces().filter((s) => s.key !== space.key);
@@ -80,7 +83,7 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
       a: `It fills ${tier.items.length} of ${space.slots.length} functional slots with a tracked listing. ${
         open.length
           ? `The ${open.length} still open ${open.length === 1 ? "is" : "are"} listed with the reason — usually that no listing we track fits this price.`
-          : "Every slot is filled at this budget."
+          : "Every slot that needs a purchase is filled at this budget."
       }`,
     },
     {
@@ -132,32 +135,37 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
 
   return (
     <div className="pb-16">
-      <Container size="wide" className="pt-8">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-muted">
-          <Link href="/" className="hover:text-headline">Home</Link>
-          <ChevronRight className="h-3 w-3" />
-          <Link href="/setups" className="hover:text-headline">Smart Setups</Link>
-          <ChevronRight className="h-3 w-3" />
-          <Link href={setupHref(space.key)} className="hover:text-headline">{space.title}</Link>
+      <Container size="wide" className="pt-7">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold text-secondary"
+        >
+          <Link href="/" className="setup-focus rounded-xs hover:text-headline">Home</Link>
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+          <Link href="/setups" className="setup-focus rounded-xs hover:text-headline">Smart Setups</Link>
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+          <Link href={setupHref(space.key)} className="setup-focus rounded-xs hover:text-headline">
+            {space.title}
+          </Link>
           {budget !== space.budgetDefault && (
             <>
-              <ChevronRight className="h-3 w-3" />
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
               <span className="text-headline">Under {formatINR(budget)}</span>
             </>
           )}
         </nav>
 
         <header className="mt-5 max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-mid)]">
-            <Sparkles className="h-3.5 w-3.5" /> Smart Setups · room guide
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-main)]">
+            <Sparkles aria-hidden="true" className="h-4 w-4" /> Smart Setups · room guide
           </span>
-          <h1 className="mt-2 text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em] text-headline sm:text-[42px]">
+          <h1 className="mt-2 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] text-headline sm:text-[42px]">
             {space.title} under {formatINR(budget)}
           </h1>
           <p className="mt-3 text-[14.5px] leading-relaxed text-body">{space.description}</p>
         </header>
 
-        <dl className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <Stat label="Plan total" value={formatINR(tier.totalPrice)} note={`target ${formatINR(budget)}`} />
           <Stat label="Tracked picks" value={String(tier.items.length)} note={`${tier.storeCount} stores`} />
           <Stat
@@ -169,63 +177,96 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
         </dl>
 
         <section className="mt-9">
-          <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-headline">The build</h2>
-          <p className="mt-1 text-[13px] text-secondary">
-            Each row is a listing we track. Percentages against list price are recorded discounts, not
-            seasonal claims.
+          <h2 className="text-[21px] font-extrabold tracking-[-0.02em] text-headline">The build</h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-secondary">
+            Each row is a listing we track, with the date of its newest recorded price. Percentages
+            against list price are recorded discounts, not seasonal claims.
           </p>
-          <ItemGroup title={`Essentials · ${essentials.length}`} items={essentials} />
-          {extras.length > 0 && <ItemGroup title={`Finishing touches · ${extras.length}`} items={extras} />}
+          <ItemGroup title={`Phase 1 · essentials · ${essentials.length}`} items={essentials} />
+          {extras.length > 0 && (
+            <ItemGroup title={`Phase 2 · finishing touches · ${extras.length}`} items={extras} />
+          )}
         </section>
 
         {open.length > 0 && (
-          <section className="mt-8 rounded-2xl border border-amber-400/30 bg-amber-500/[0.06] p-4">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300" />
-              <h2 className="text-[13px] font-extrabold text-amber-800 dark:text-amber-200">
+          <section className="setup-note-wait mt-8 rounded-card border p-4">
+            <div className="flex items-start gap-2">
+              <AlertTriangle aria-hidden="true" className="setup-wait-ink mt-0.5 h-4 w-4 shrink-0" />
+              <h2 className="setup-wait-ink text-[14px] font-extrabold leading-snug">
                 {open.length} {open.length === 1 ? "slot was" : "slots were"} left unfilled — not estimated
               </h2>
             </div>
-            <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
               {open.map((u) => (
-                <li key={u.slotKey} className="rounded-lg border border-hairline bg-card/80 px-3 py-2 text-[11px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-headline">{u.slotLabel}</span>
-                    <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                <li key={u.slotKey} className="rounded-card border border-hairline bg-card px-3 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="text-[13px] font-extrabold text-headline">{u.slotLabel}</span>
+                    <span className="setup-wait-ink shrink-0 rounded-xs border border-hairline bg-card px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.03em]">
                       {REASON_LABEL[u.reason] ?? u.reason}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[10px] leading-relaxed text-muted">{u.detail}</div>
+                  <p className="mt-1 text-[12px] leading-relaxed text-secondary">{u.detail}</p>
                 </li>
               ))}
             </ul>
           </section>
         )}
 
-        <section className="mt-8 grid gap-4 sm:grid-cols-3">
+        {covered.length > 0 && (
+          <section className="mt-4 rounded-card border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] p-4">
+            <h2 className="text-[14px] font-extrabold leading-snug text-headline">
+              {covered.length === 1 ? "One slot needs" : `${covered.length} slots need`} no purchase
+            </h2>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {covered.map((u) => (
+                <li key={u.slotKey} className="rounded-card border border-hairline bg-card px-3 py-2.5">
+                  <span className="text-[13px] font-extrabold text-headline">{u.slotLabel}</span>
+                  <p className="mt-1 text-[12px] leading-relaxed text-secondary">{u.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="mt-8 grid gap-3 sm:grid-cols-3">
           {built.tiers.map((t) => (
             <Link
               key={t.key}
-              href={`/setups?space=${space.key}&budget=${budget}&tier=${t.key}`}
-              className="rounded-2xl border border-hairline bg-card p-4 shadow-card transition-colors hover:border-hairline-strong"
+              href={`/setups?space=${space.key}&budget=${budget}&tier=${t.key}#setup-results`}
+              className="setup-focus rounded-card border border-hairline bg-card p-4 shadow-card transition-colors hover:border-hairline-strong"
             >
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">{t.label}</div>
-              <div className="mt-1 text-[20px] font-extrabold text-headline">{formatINR(t.totalPrice)}</div>
-              <div className="mt-0.5 text-[11px] text-secondary">
-                {t.items.length} picks · {t.unfilled.filter((u) => u.reason !== "COVERED_BY_PROCESSOR").length} open
+              <div className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-secondary">
+                {t.label}
               </div>
-              <div className="mt-2 text-[11px] font-bold text-[var(--dw-green-mid)]">Open in the builder →</div>
+              <div className="tabular mt-1 text-[21px] font-extrabold leading-none text-headline">
+                {formatINR(t.totalPrice)}
+              </div>
+              <div className="mt-1.5 text-[12px] font-semibold text-secondary">
+                {t.items.length} picks ·{" "}
+                {t.unfilled.filter((u) => u.reason !== "COVERED_BY_PROCESSOR").length} open
+              </div>
+              <div className="mt-2 text-[12.5px] font-extrabold text-[var(--dw-green-main)]">
+                Open in the builder →
+              </div>
             </Link>
           ))}
         </section>
 
         <section className="mt-9">
-          <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-headline">Questions this page answers</h2>
+          <h2 className="text-[21px] font-extrabold tracking-[-0.02em] text-headline">
+            Questions this page answers
+          </h2>
           <div className="mt-3 space-y-2">
             {faqs.map((f) => (
-              <details key={f.q} className="rounded-xl border border-hairline bg-card px-4 py-3">
-                <summary className="cursor-pointer text-[13px] font-extrabold text-headline">{f.q}</summary>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-body">{f.a}</p>
+              <details key={f.q} className="group rounded-card border border-hairline bg-card px-4 py-1">
+                <summary className="setup-focus flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 rounded-card py-2 text-[13.5px] font-extrabold text-headline marker:hidden">
+                  {f.q}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-secondary transition-transform group-open:rotate-90"
+                  />
+                </summary>
+                <p className="pb-3 text-[13px] leading-relaxed text-body">{f.a}</p>
               </details>
             ))}
           </div>
@@ -235,13 +276,15 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
           <section className="mt-9 grid gap-6 sm:grid-cols-2">
             {variants.length > 0 && (
               <div>
-                <h2 className="text-[13px] font-extrabold uppercase tracking-wider text-secondary">Same room, other budgets</h2>
+                <h2 className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-secondary">
+                  Same room, other budgets
+                </h2>
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {variants.map((b) => (
                     <li key={b}>
                       <Link
                         href={setupHref(space.key, b)}
-                        className="inline-flex rounded-full border border-hairline bg-card px-3 py-1.5 text-[11.5px] font-bold text-secondary hover:border-hairline-strong hover:text-headline"
+                        className="setup-focus tabular inline-flex min-h-[44px] items-center rounded-btn border border-hairline bg-card px-3 text-[12.5px] font-bold text-secondary hover:border-hairline-strong hover:text-headline"
                       >
                         Under {formatINR(b)}
                       </Link>
@@ -249,8 +292,8 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
                   ))}
                   <li>
                     <Link
-                      href={`/setups?space=${space.key}`}
-                      className="inline-flex rounded-full border border-hairline bg-card px-3 py-1.5 text-[11.5px] font-bold text-secondary hover:border-hairline-strong hover:text-headline"
+                      href={`/setups?space=${space.key}#setup-builder`}
+                      className="setup-focus inline-flex min-h-[44px] items-center rounded-btn border border-hairline bg-card px-3 text-[12.5px] font-bold text-secondary hover:border-hairline-strong hover:text-headline"
                     >
                       Any budget →
                     </Link>
@@ -259,13 +302,15 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
               </div>
             )}
             <div>
-              <h2 className="text-[13px] font-extrabold uppercase tracking-wider text-secondary">Other rooms</h2>
+              <h2 className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-secondary">
+                Other rooms
+              </h2>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {others.map((s) => (
                   <li key={s.key}>
                     <Link
                       href={`/setups/${s.key}`}
-                      className="inline-flex rounded-full border border-hairline bg-card px-2.5 py-1.5 text-[11px] font-semibold text-secondary hover:border-hairline-strong hover:text-headline"
+                      className="setup-focus inline-flex min-h-[44px] items-center rounded-btn border border-hairline bg-card px-2.5 text-[12.5px] font-semibold text-secondary hover:border-hairline-strong hover:text-headline"
                     >
                       {s.title}
                     </Link>
@@ -276,21 +321,21 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
           </section>
         )}
 
-        <div className="mt-9 rounded-2xl border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] p-5">
-          <h2 className="text-[15px] font-extrabold text-headline">Build it with your own numbers</h2>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-body">
+        <div className="mt-9 rounded-card border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] p-5">
+          <h2 className="text-[17px] font-extrabold text-headline">Build it with your own numbers</h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-body">
             Tick what you already own, pick a design direction, and the same engine re-prices the room
             against your budget — {formatINR(space.budgetMin)} to {formatINR(space.budgetMax)}.
           </p>
           <Link
-            href={`/setups?space=${space.key}&budget=${budget}`}
-            className="btn-cta mt-3 inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-[12.5px] font-extrabold"
+            href={`/setups?space=${space.key}&budget=${budget}#setup-builder`}
+            className="btn-cta mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-btn px-4 text-[13px] font-extrabold"
           >
             Open the {space.title.toLowerCase()} builder
           </Link>
         </div>
 
-        <p className="mt-6 text-[11px] leading-relaxed text-muted">
+        <p className="mt-6 text-[12px] leading-relaxed text-secondary">
           Prices are the newest recorded readings for each listing, kept current by an automated sync.
           Every product page names the date of its latest price and the store it came from. DealSense
           earns a commission when you buy through its links; the ranking does not depend on it.
@@ -306,10 +351,10 @@ export default async function SetupGuidePage({ params }: { params: Promise<Param
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="rounded-xl border border-hairline bg-card px-3 py-2.5">
-      <dt className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-muted">{label}</dt>
-      <dd className="mt-0.5 text-[18px] font-extrabold text-headline">{value}</dd>
-      <dd className="text-[10px] text-muted">{note}</dd>
+    <div className="rounded-card border border-hairline bg-card px-3 py-2.5">
+      <dt className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-secondary">{label}</dt>
+      <dd className="tabular mt-1 text-[19px] font-extrabold leading-none text-headline">{value}</dd>
+      <dd className="mt-1 text-[12px] font-semibold text-secondary">{note}</dd>
     </div>
   );
 }
@@ -324,29 +369,41 @@ function ItemGroup({
   if (!items.length) return null;
   return (
     <div className="mt-4">
-      <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted">{title}</h3>
-      <ul className="mt-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-hairline bg-card">
+      <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-secondary">{title}</h3>
+      <ul className="mt-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card border border-hairline bg-card">
         {items.map((item) => (
           <li key={item.listingId}>
-            <Link href={`/product/${item.slug}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-elevated">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-hairline bg-subtle">
+            <Link
+              href={`/product/${item.slug}`}
+              className="setup-focus flex min-h-[64px] items-center gap-3 px-3 py-2.5 hover:bg-elevated"
+            >
+              <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-card border border-hairline bg-subtle">
                 {item.imageUrl ? (
                   <Image src={item.imageUrl} alt="" fill sizes="48px" className="object-contain p-1" />
                 ) : null}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-muted">{item.slotLabel}</div>
-                <div className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-headline">{item.title}</div>
-                <div className="mt-0.5 text-[10px] text-muted">
-                  {item.merchantName} · {item.observationCount} recorded price points
-                </div>
-              </div>
-              <div className="shrink-0 text-right">
-                <div className="text-[14px] font-extrabold text-headline">{formatINR(item.price)}</div>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] font-extrabold uppercase tracking-[0.06em] text-secondary">
+                  {item.slotLabel}
+                </span>
+                <span className="line-clamp-2 text-[13px] font-bold leading-snug text-headline">
+                  {item.title}
+                </span>
+                <span className="mt-0.5 block text-[12px] font-semibold text-secondary">
+                  {item.merchantName} · recorded {recordDate(item.observedAt)} ·{" "}
+                  {item.observationCount} price points
+                </span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="tabular block text-[15px] font-extrabold leading-none text-headline">
+                  {formatINR(item.price)}
+                </span>
                 {item.mrp && item.mrp > item.price ? (
-                  <div className="text-[10px] text-muted line-through">{formatINR(item.mrp)}</div>
+                  <span className="tabular mt-1 block text-[12px] font-semibold text-secondary line-through">
+                    {formatINR(item.mrp)}
+                  </span>
                 ) : null}
-              </div>
+              </span>
             </Link>
           </li>
         ))}

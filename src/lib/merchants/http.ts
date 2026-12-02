@@ -40,7 +40,12 @@ export function looksBlocked(html: string): boolean {
     h.includes("api-services-support@amazon.com") ||
     h.includes("robot check") ||
     h.includes("access denied") ||
-    h.includes("request blocked")
+    h.includes("request blocked") ||
+    // Amazon's bot manager answers HTTP 200 with a ~2.3 kB JS interstitial that
+    // reloads itself with a `bm-verify` token. It is not a page we can parse, so
+    // the candidate ladder must fall through instead of accepting it.
+    h.includes("bm-verify") ||
+    h.includes("triggerinterstitialchallenge")
   );
 }
 

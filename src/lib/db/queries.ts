@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
-import { db, ensureSchema } from "./client";
+import { db, ensureSchema, writeClient } from "./client";
 import { canonicalListingWhere } from "./canonical";
 import { alerts, alertEvents, events, listings, liveDeals, observations, products, reviews } from "./schema";
 import { priceTrackedMerchants } from "../config";
@@ -313,7 +313,7 @@ export async function hasActiveLiveDeal(listingId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export async function getDueListings(limit = 10) {
+export async function getDueListings(limit = 10, merchant?: "amazon" | "flipkart") {
   await ensureSchema();
   const ts = now();
   return db
@@ -321,8 +321,9 @@ export async function getDueListings(limit = 10) {
     .from(listings)
     .where(
       and(
-        // Only stores we can actually read directly.
-        inArray(listings.merchant, ["amazon", "flipkart"]),
+        // Only stores we can actually read directly. One merchant when a lane
+        // asks for it, so two lanes never contend for the same queue head.
+        merchant ? eq(listings.merchant, merchant) : inArray(listings.merchant, ["amazon", "flipkart"]),
         or(isNull(listings.nextCheckAt), lte(listings.nextCheckAt, ts)),
         // Flipkart ids are case-insensitive, but the unique index is not.
         sql.raw(canonicalListingWhere("listings", "twin")),
@@ -550,13 +551,25 @@ export async function recordAlertEvent(alertId: string, type: string, payload: u
 
 export async function recordEvent(type: string, payload: Record<string, unknown> = {}) {
   try {
-    await ensureSchema();
-    await db.insert(events).values({
+    const row = {
       id: uid(),
       type,
       payload: JSON.stringify(payload),
       createdAt: now(),
-    });
+    };
+    if (writeClient) {
+      // A published snapshot's SQLite file lives in a temporary directory and
+      // is discarded on the next cold start, so analytics that must survive
+      // (outbound clicks, which `npm run clicks` reads) go to the hosted events
+      // table. This is a handful of rows a month, not a read-quota cost.
+      await writeClient.execute({
+        sql: "INSERT INTO events (id, type, payload, created_at) VALUES (?, ?, ?, ?)",
+        args: [row.id, row.type, row.payload, row.createdAt],
+      });
+      return;
+    }
+    await ensureSchema();
+    await db.insert(events).values(row);
   } catch {
     /* analytics must never break the request */
   }

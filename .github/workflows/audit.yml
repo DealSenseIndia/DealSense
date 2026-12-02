@@ -7,8 +7,11 @@ name: DealSense price audit
 #
 # Repository secrets: DEALSENSE_URL and CRON_SECRET (same as the other workers).
 on:
-  schedule:
-    - cron: "30 3 * * *"
+  # Scheduled capture is paused. The plausibility sweep runs on the owner's PC
+  # against the working database; /api/cron/audit answers with an explicit skip.
+  # Re-enable only for a deployment that reads and writes Turso directly.
+  # schedule:
+  #   - cron: "30 3 * * *"
   workflow_dispatch:
 
 concurrency:

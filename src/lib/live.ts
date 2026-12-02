@@ -1,4 +1,4 @@
-import { client, ensureSchema } from "./db/client";
+import { client, ensureSchema, isSnapshotRuntime, snapshotMeta } from "./db/client";
 import { canonicalListingWhere } from "./db/canonical";
 import { recordEvent, uid, updateListingState } from "./db/queries";
 import { storeMeta } from "./config";
@@ -16,6 +16,13 @@ import { analyzeUrl } from "./engine/analyze";
  *     average, and carry at least four recorded points;
  *   • the feed only shows checks from the last 20 minutes, so a stalled worker
  *     empties it rather than showing stale "live" prices.
+ *
+ * Published-snapshot deployments capture on the owner's PC, not here. The
+ * 20-minute window is then measured from the moment the snapshot was taken,
+ * so the cards that were live at publish stay visible — but every `verifiedAt`
+ * returned is the real store read, and the UI labels the feed by its true age
+ * instead of calling hours-old prices "live". Nothing is re-checked or written
+ * from a snapshot deployment.
  */
 
 const VERIFY_AFTER_MS = 3 * 60 * 1000;
@@ -26,6 +33,20 @@ const FEED_TTL_MS = 20 * 60 * 1000;
  */
 const PROBE_LEASE_MS = 20 * 60 * 1000;
 const DIRECT_MERCHANTS = new Set(["amazon", "flipkart"]);
+
+/**
+ * The instant the feed's freshness window is measured from. Real time when we
+ * capture here; the snapshot's publish time when the data was captured on the
+ * PC. Never used to rewrite a stored timestamp.
+ */
+export function feedAnchor(): number {
+  return isSnapshotRuntime && snapshotMeta ? snapshotMeta.generatedAt : Date.now();
+}
+
+/** True when this deployment serves a published snapshot and cannot capture. */
+export function isPublishedSnapshot(): boolean {
+  return isSnapshotRuntime;
+}
 
 export interface LiveDealCard {
   id: string;
@@ -185,6 +206,8 @@ async function expire(dealId: string) {
 
 /** Expire deals whose store check is no longer recent, or no longer qualifies. */
 export async function verifyLiveDeals(limit = 4) {
+  // A snapshot deployment has no writable corpus and must not read stores.
+  if (isSnapshotRuntime) return [];
   await ensureSchema();
   const now = Date.now();
   await client
@@ -246,6 +269,7 @@ export async function verifyLiveDeals(limit = 4) {
  * is the worker's check.
  */
 export async function promoteLiveDeals(limit = 3) {
+  if (isSnapshotRuntime) return [];
   await ensureSchema();
   const cutoff = Date.now() - FEED_TTL_MS;
 
@@ -330,6 +354,7 @@ export interface ProbeResult {
  * (`next_check_at <= now`) so the two workers never read the same page at once.
  */
 export async function probeQualifyingDeals(limit = 2): Promise<ProbeResult[]> {
+  if (isSnapshotRuntime) return [];
   await ensureSchema();
   const cap = Math.min(Math.max(Math.trunc(limit), 0), 2);
   if (!cap) return [];
@@ -463,7 +488,10 @@ export async function publishFromLead(listingId: string, source: string) {
 /** Active deals verified recently enough to call themselves live. */
 export async function getLiveDeals(limit = 24): Promise<LiveDealCard[]> {
   await ensureSchema();
-  const now = Date.now();
+  // The window is anchored to publish time on a snapshot deployment, so the
+  // deals that were live when the PC captured them stay visible. `verifiedAt`
+  // and `expiresAt` below are still the stored, real values.
+  const now = feedAnchor();
   const res = await client.execute({
     sql: `SELECT d.id, d.price, d.mrp, d.low_price AS lowPrice, d.avg_price AS avgPrice,
                  MIN(d.verified_at, l.last_checked_at) AS verifiedAt, d.expires_at AS expiresAt,

@@ -17,19 +17,17 @@ import {
   Flame,
   Gamepad2,
   Gift,
-  Layers,
   Leaf,
   Loader2,
   Luggage,
   Monitor,
   PawPrint,
   RotateCcw,
-  ShieldCheck,
   Shirt,
+  SlidersHorizontal,
   Sofa,
   Sparkles,
   Tv,
-  Wallet,
 } from "lucide-react";
 import { GeminiIcon } from "@/components/ui/GeminiIcon";
 import type { SetupBuildResult } from "@/lib/setups/engine";
@@ -80,7 +78,6 @@ const STYLE_PREVIEWS: Record<
     accent: string;
     light: string;
     overlay?: string;
-    overlaySize?: string;
     caption: string;
   }
 > = {
@@ -129,32 +126,25 @@ const STYLE_PREVIEWS: Record<
 function StyleRoomPreview({ styleKey }: { styleKey: string }) {
   const p = STYLE_PREVIEWS[styleKey] ?? STYLE_PREVIEWS.no_preference;
   return (
-    <span aria-hidden="true" className="relative block h-[52px] overflow-hidden rounded-lg">
+    <span aria-hidden="true" className="relative block h-[54px] overflow-hidden rounded-sm">
       <span className="absolute inset-0" style={{ background: p.wall }} />
-      <span
-        className="absolute inset-0 opacity-80"
-        style={{ backgroundImage: p.overlay, backgroundSize: p.overlaySize }}
-      />
-      {/* floor */}
+      <span className="absolute inset-0 opacity-80" style={{ backgroundImage: p.overlay }} />
       <span className="absolute inset-x-0 bottom-0 h-[36%] opacity-90" style={{ background: p.floor }} />
-      {/* low sofa / console */}
       <span
-        className="absolute bottom-[27%] left-[12%] h-[31%] w-[42%] rounded-t-[9px] shadow-sm"
+        className="absolute bottom-[27%] left-[12%] h-[31%] w-[42%] rounded-t-[6px]"
         style={{ background: p.furniture }}
       />
       <span
-        className="absolute bottom-[27%] left-[19%] h-[10%] w-[28%] rounded-t-[6px] opacity-70"
+        className="absolute bottom-[27%] left-[19%] h-[10%] w-[28%] rounded-t-[4px] opacity-70"
         style={{ background: p.accent }}
       />
-      {/* side table */}
       <span
         className="absolute bottom-[27%] right-[18%] h-[23%] w-[8%] rounded-[2px]"
         style={{ background: p.accent }}
       />
-      {/* lamp glow */}
       <span
-        className="absolute right-[14%] top-[16%] h-2.5 w-2.5 rounded-full shadow-[0_0_10px_currentColor]"
-        style={{ background: p.light, color: p.light }}
+        className="absolute right-[14%] top-[16%] h-2.5 w-2.5 rounded-full"
+        style={{ background: p.light }}
       />
       <span
         className="absolute right-[15.1%] top-[30%] h-[14%] w-[0.5px] opacity-40"
@@ -216,22 +206,33 @@ export function SetupsClient({
   );
 
   const resultsRef = useRef<HTMLDivElement>(null);
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const buildSeq = useRef(0);
-  const [domain, setDomain] = useState("All");
-
-  const domains = useMemo(
-    () => ["All", ...Array.from(new Set(meta.spaces.map((s) => s.domain)))],
-    [meta.spaces],
-  );
 
   const activeSpace = useMemo(
     () => meta.spaces.find((s) => s.key === spaceKey) ?? meta.spaces[0],
     [meta.spaces, spaceKey],
   );
 
+  /**
+   * The picker opens on the domain of the room being built, so the first thing
+   * on screen is a short, relevant shelf rather than all twenty rooms at once.
+   */
+  const [domain, setDomain] = useState(activeSpace.domain);
+
+  const domains = useMemo(
+    () => ["All", ...Array.from(new Set(meta.spaces.map((s) => s.domain)))],
+    [meta.spaces],
+  );
+
   const visibleSpaces = useMemo(
     () => (domain === "All" ? meta.spaces : meta.spaces.filter((s) => s.domain === domain)),
     [meta.spaces, domain],
+  );
+
+  /** Optional refinements stay folded until asked for — or until the URL carries them. */
+  const [refineOpen, setRefineOpen] = useState(
+    initialInput.owned.length > 0 || initialInput.style !== "no_preference",
   );
 
   const options = useMemo(() => quickBudgets(activeSpace), [activeSpace]);
@@ -252,6 +253,11 @@ export function SetupsClient({
   }, [lastBuilt, spaceKey, budget, style, owned]);
 
   const shareUrl = `${baseUrl.replace(/\/$/, "")}/setups?${shareParams.toString()}`;
+  const styleLabel = meta.styles.find((s) => s.key === style)?.label ?? "No preference";
+  const roomPresets = useMemo(
+    () => meta.examples.filter((t) => t.space === spaceKey),
+    [meta.examples, spaceKey],
+  );
 
   function selectSpace(nextKey: string) {
     const next = meta.spaces.find((s) => s.key === nextKey);
@@ -259,6 +265,9 @@ export function SetupsClient({
     setSpaceKey(nextKey);
     setBudget(next.budgetDefault);
     setOwned((prev) => prev.filter((k) => next.ownedOptions.some((o) => o.key === k)));
+    // Keep the shelf the reader is looking at; jumping domains mid-scroll
+    // would hide the room they just picked.
+    if (domain !== "All" && next.domain !== domain) setDomain(next.domain);
   }
 
   function toggleOwned(key: string) {
@@ -317,6 +326,9 @@ export function SetupsClient({
       if (options?.scroll !== false) {
         window.setTimeout(() => {
           resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          // Keyboard and screen-reader users need the focus to travel with the
+          // scroll, otherwise the next Tab lands back in the builder.
+          resultsHeadingRef.current?.focus({ preventScroll: true });
         }, 80);
       }
     } catch (err) {
@@ -357,10 +369,10 @@ export function SetupsClient({
     setBudget(t.budget);
     setStyle(t.style);
     setOwned(nextOwned);
+    setDomain(space.domain);
     void build({ space: t.space, budget: t.budget, owned: nextOwned, style: t.style });
   }
 
-  const SpaceIcon = SPACE_ICONS[activeSpace.icon] ?? Sparkles;
   const shownBudget = Math.min(
     Math.max(budget, activeSpace.budgetMin),
     activeSpace.budgetMax,
@@ -370,66 +382,39 @@ export function SetupsClient({
     <>
       <div
         id="setup-builder"
-        className="scroll-mt-24 overflow-hidden rounded-[12px] border border-hairline bg-card shadow-lift"
+        className="scroll-mt-24 overflow-hidden rounded-lg border border-hairline bg-card shadow-lift"
       >
-        {/* Builder head */}
-        <div className="flex flex-col gap-4 border-b border-hairline bg-[var(--bg-subtle)] px-4 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-mid)]">
-              <Sparkles className="h-3.5 w-3.5" /> The builder
-            </span>
-            <h2 className="mt-1 text-[21px] font-extrabold tracking-[-0.025em] text-headline sm:text-[24px]">
-              Four choices. We price the rest.
-            </h2>
-            <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-secondary">
-              No account, no saved draft, no invented recommendation. Every result is composed at
-              request time from the listings we currently track.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-card px-2.5 py-1 text-[9.5px] font-bold text-secondary">
-              <ShieldCheck className="h-3 w-3 text-[var(--dw-green-mid)]" /> Real listings only
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-card px-2.5 py-1 text-[9.5px] font-bold text-secondary">
-              <Layers className="h-3 w-3 text-[var(--dw-green-mid)]" /> 3 budget tiers
-            </span>
-          </div>
+        {/* Builder head — one line, because the masthead already made the promise. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hairline bg-subtle px-4 py-3 sm:px-5">
+          <h2 className="text-[16px] font-extrabold tracking-[-0.02em] text-headline">
+            Build your setup
+          </h2>
+          <p className="text-[12.5px] font-semibold text-secondary">
+            No account, no saved draft. Priced at request time.
+          </p>
         </div>
 
-        {/* Starter templates */}
-        <div className="flex items-center gap-2 overflow-hidden border-b border-hairline-soft px-4 py-3 sm:px-6">
-          <span className="shrink-0 text-[9.5px] font-extrabold uppercase tracking-[0.12em] text-muted">
-            Quick starts
-          </span>
-          <div className="-mr-2 flex min-w-0 flex-1 gap-1.5 overflow-x-auto pr-2 pb-0.5">
-            {meta.examples.map((t) => (
-              <button
-                key={t.slug}
-                type="button"
-                onClick={() => applyTemplate(t)}
-                disabled={loading}
-                title={t.blurb}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-hairline bg-elevated/60 px-2.5 py-1 text-[10px] font-bold text-secondary transition-all hover:border-emerald-400/40 hover:text-headline disabled:opacity-50"
-              >
-                {t.title}
-                <ArrowRight className="h-2.5 w-2.5" />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Steps */}
-        <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
-          {/* Step 1 — space */}
-          <div className="rounded-2xl border border-hairline-soft bg-subtle/60 p-4">
+        <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.08fr_0.92fr] lg:gap-5">
+          {/* ── 1 · Space ─────────────────────────────────────────────── */}
+          <section aria-labelledby="setup-step-space" className="min-w-0">
             <StepHead
+              id="setup-step-space"
               n={1}
               title="Pick a space"
-              hint={`${meta.spaces.length} blueprints, each with its own functional slots.`}
+              hint={`${visibleSpaces.length} of ${meta.spaces.length} blueprints shown`}
             />
-            <div className="mt-2.5 flex gap-1 overflow-x-auto pb-0.5">
+
+            <div
+              role="group"
+              aria-label="Filter rooms by domain"
+              className="mt-2.5 flex gap-1 overflow-x-auto pb-1"
+            >
               {domains.map((d) => {
                 const on = domain === d;
+                const count =
+                  d === "All"
+                    ? meta.spaces.length
+                    : meta.spaces.filter((s) => s.domain === d).length;
                 return (
                   <button
                     key={d}
@@ -437,18 +422,26 @@ export function SetupsClient({
                     aria-pressed={on}
                     onClick={() => setDomain(d)}
                     className={cn(
-                      "shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold transition-colors",
+                      "setup-focus inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-btn border px-2.5 text-[12.5px] font-bold transition-colors",
                       on
-                        ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]"
-                        : "border-hairline bg-card text-secondary hover:text-headline",
+                        ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-main)]"
+                        : "border-hairline bg-card text-secondary hover:border-hairline-strong hover:text-headline",
                     )}
                   >
                     {d}
+                    <span className="tabular text-[12px] font-semibold text-secondary">{count}</span>
                   </button>
                 );
               })}
             </div>
-            <div className="-mx-1 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1">
+
+            {/* One swipeable rail on a phone, a full grid from lg up so nothing
+                is hidden behind a scroll the reader cannot see. */}
+            <div
+              role="group"
+              aria-label="Rooms"
+              className="setup-rail -mx-1 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 xl:grid-cols-5"
+            >
               {visibleSpaces.map((s) => {
                 const Icon = SPACE_ICONS[s.icon] ?? Sparkles;
                 const selected = s.key === spaceKey;
@@ -459,247 +452,317 @@ export function SetupsClient({
                     aria-pressed={selected}
                     onClick={() => selectSpace(s.key)}
                     className={cn(
-                      "group relative w-[116px] shrink-0 snap-start overflow-hidden rounded-xl border text-left transition-all duration-200",
+                      "setup-focus group relative w-[124px] shrink-0 snap-start overflow-hidden rounded-card border text-left transition-colors lg:w-auto",
                       selected
-                        ? "border-emerald-400/65 bg-card shadow-[0_8px_24px_-16px_rgba(16,185,129,0.8)]"
-                        : "border-hairline bg-card hover:border-emerald-400/35",
+                        ? "border-[var(--dw-green-main)] bg-[var(--dw-green-surface)]"
+                        : "border-hairline bg-card hover:border-hairline-strong",
                     )}
                   >
-                    <span className="relative block h-[62px] w-full overflow-hidden bg-elevated">
+                    <span className="relative block h-[54px] w-full overflow-hidden bg-elevated lg:h-[60px]">
                       <Image
                         src={s.image}
-                        alt={s.title}
+                        alt=""
                         fill
-                        sizes="160px"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        sizes="(max-width: 1024px) 124px, 160px"
+                        className="object-cover"
                       />
-                      <span className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent" />
                       {selected && (
-                        <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-white text-emerald-700 shadow">
-                          <Check className="h-3 w-3" strokeWidth={3} />
+                        <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-xs bg-[#067049] text-[#f2fbf6]">
+                          <Check className="h-3.5 w-3.5" strokeWidth={3} />
                         </span>
                       )}
                     </span>
-                    <span className="flex items-start gap-1.5 px-2 py-1.5">
-                      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--dw-green-mid)]" />
-                      <span className="line-clamp-2 min-h-[27px] min-w-0 flex-1 text-[10.5px] font-extrabold leading-tight text-headline">
+                    <span className="flex items-start gap-1.5 px-2 pt-1.5">
+                      <Icon
+                        aria-hidden="true"
+                        className="mt-[1px] h-3.5 w-3.5 shrink-0 text-[var(--dw-green-main)]"
+                      />
+                      <span className="line-clamp-2 min-h-[32px] min-w-0 flex-1 text-[12.5px] font-extrabold leading-tight text-headline">
                         {s.title}
                       </span>
                     </span>
-                    <span className="block px-2 pb-2 text-[8.5px] font-semibold text-muted">
+                    <span className="tabular block px-2 pb-1.5 pt-0.5 text-[12px] font-semibold text-secondary">
                       from {formatCompactINR(s.budgetMin)}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-2.5 line-clamp-2 text-[10px] leading-relaxed text-muted">
-              <span className="font-extrabold text-headline">{activeSpace.domain}</span> ·{" "}
-              {activeSpace.description}
-            </p>
-          </div>
 
-          {/* Step 2 — budget */}
-          <div className="flex flex-col rounded-2xl border border-hairline-soft bg-subtle/60 p-4">
-            <StepHead n={2} title="Set your total budget" hint="Deduct what you own later — not here." />
-            <div className="mt-3 rounded-xl border border-hairline bg-card p-3.5">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <div className="text-[9px] font-extrabold uppercase tracking-[0.1em] text-muted">
-                    Your ceiling
-                  </div>
-                  <div className="tabular mt-0.5 text-[30px] font-extrabold leading-none tracking-[-0.03em] text-headline">
-                    {formatINR(shownBudget)}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] px-2 py-1 text-right">
-                  <div className="text-[8px] font-extrabold uppercase tracking-[0.1em] text-[var(--dw-green-mid)]">
-                    {activeSpace.domain}
-                  </div>
-                  <div className="text-[9px] font-bold text-secondary">All tracked stores</div>
-                </div>
-              </div>
-
-              <input
-                type="range"
-                aria-label="Total setup budget"
-                min={activeSpace.budgetMin}
-                max={activeSpace.budgetMax}
-                step={step}
-                value={shownBudget}
-                onChange={(e) => setBudget(Number(e.target.value))}
-                className="setup-range mt-4 w-full"
-                style={{ "--pct": `${Math.max(0, Math.min(100, budgetPct))}%` } as React.CSSProperties}
-              />
-              <div className="mt-1.5 flex justify-between text-[8.5px] font-bold text-muted">
-                <span>{formatCompactINR(activeSpace.budgetMin)}</span>
-                <span>{formatCompactINR(activeSpace.budgetMax)}</span>
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {options.map((v) => (
+            {roomPresets.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-[12px] font-bold uppercase tracking-[0.1em] text-secondary">
+                  Presets
+                </span>
+                {roomPresets.map((t) => (
                   <button
-                    key={v}
+                    key={t.slug}
                     type="button"
-                    onClick={() => setBudget(v)}
-                    className={cn(
-                      "tabular rounded-full border px-2.5 py-1 text-[9.5px] font-extrabold transition-colors",
-                      Math.abs(shownBudget - v) < step
-                        ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]"
-                        : "border-hairline bg-card text-secondary hover:text-headline",
-                    )}
+                    onClick={() => applyTemplate(t)}
+                    disabled={loading}
+                    title={t.blurb}
+                    className="setup-focus inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-btn border border-hairline bg-subtle px-2.5 text-[12.5px] font-bold text-secondary transition-colors hover:border-[var(--dw-green-border)] hover:text-headline disabled:opacity-50"
                   >
-                    {formatCompactINR(v)}
+                    {t.title}
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </button>
                 ))}
               </div>
-            </div>
-            <div className="mt-auto flex items-start gap-1.5 pt-3 text-[9.5px] leading-relaxed text-muted">
-              <Wallet className="mt-0.5 h-3 w-3 shrink-0 text-[var(--dw-green-mid)]" />
-              We aim below your budget at the saver tier, at it for best value, and around 1.35×
-              for the step-up build. The exact totals are shown before you click anything.
-            </div>
-          </div>
+            )}
+          </section>
 
-          {/* Step 3 — owned */}
-          <div className="rounded-2xl border border-hairline-soft bg-subtle/60 p-4">
-            <StepHead
-              n={3}
-              title="What do you already own?"
-              hint="Those slots are removed and their share is spread across the rest."
-            />
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {activeSpace.ownedOptions.map((o) => {
-                const on = owned.includes(o.key);
-                return (
-                  <button
-                    key={o.key}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleOwned(o.key)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition-colors",
-                      on
-                        ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]"
-                        : "border-hairline bg-card text-secondary hover:border-emerald-400/30 hover:text-headline",
-                    )}
+          {/* ── 2 · Budget, then the optional refinements ─────────────── */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section aria-labelledby="setup-step-budget" className="min-w-0">
+              <StepHead
+                id="setup-step-budget"
+                n={2}
+                title="Set your total budget"
+                hint="What you already own is deducted in step 3, not here."
+              />
+
+              <div className="mt-2.5 rounded-card border border-hairline bg-subtle p-3.5">
+                <div className="flex items-end justify-between gap-3">
+                  <label
+                    htmlFor="setup-budget"
+                    className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-secondary"
                   >
-                    <span
+                    Your ceiling
+                  </label>
+                  <span className="text-[12px] font-semibold text-secondary">
+                    {activeSpace.domain} · all tracked stores
+                  </span>
+                </div>
+                <output
+                  htmlFor="setup-budget"
+                  className="tabular mt-1 block text-[30px] font-extrabold leading-none tracking-[-0.03em] text-headline"
+                >
+                  {formatINR(shownBudget)}
+                </output>
+
+                <input
+                  id="setup-budget"
+                  type="range"
+                  min={activeSpace.budgetMin}
+                  max={activeSpace.budgetMax}
+                  step={step}
+                  value={shownBudget}
+                  aria-valuetext={`${formatINR(shownBudget)} of ${formatINR(activeSpace.budgetMax)}`}
+                  aria-describedby="setup-budget-hint"
+                  onChange={(e) => setBudget(Number(e.target.value))}
+                  className="setup-range setup-range-lg mt-3 w-full"
+                  style={{ "--pct": `${Math.max(0, Math.min(100, budgetPct))}%` } as React.CSSProperties}
+                />
+                <div className="tabular mt-1 flex justify-between text-[12px] font-semibold text-secondary">
+                  <span>{formatCompactINR(activeSpace.budgetMin)}</span>
+                  <span>{formatCompactINR(activeSpace.budgetMax)}</span>
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {options.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={Math.abs(shownBudget - v) < step}
+                      onClick={() => setBudget(v)}
                       className={cn(
-                        "grid h-3.5 w-3.5 place-items-center rounded-full border",
-                        on ? "border-transparent bg-[var(--dw-green-main)] text-white" : "border-hairline-strong",
+                        "setup-focus tabular min-h-[40px] rounded-btn border px-3 text-[13px] font-extrabold transition-colors",
+                        Math.abs(shownBudget - v) < step
+                          ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-main)]"
+                          : "border-hairline bg-card text-secondary hover:border-hairline-strong hover:text-headline",
                       )}
                     >
-                      {on && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
-                    </span>
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-hairline-soft bg-card px-2.5 py-2">
-              <span className="text-[9.5px] leading-snug text-muted">
-                {owned.length === 0
-                  ? "None selected — we will price every slot."
-                  : `${owned.length} ${owned.length === 1 ? "item" : "items"} kept out of the build.`}
-              </span>
-              {owned.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setOwned([])}
-                  className="inline-flex shrink-0 items-center gap-1 text-[9px] font-extrabold text-[var(--dw-green-mid)] hover:underline"
-                >
-                  <RotateCcw className="h-2.5 w-2.5" /> Reset
-                </button>
-              )}
-            </div>
-            <p className="mt-2 text-[9px] leading-relaxed text-muted">
-              We deliberately do not add a rupee value for what you already own. We never knew its
-              price; inventing one would make the savings line look better than it is.
-            </p>
-          </div>
+                      {formatCompactINR(v)}
+                    </button>
+                  ))}
+                </div>
+                <p id="setup-budget-hint" className="mt-2.5 text-[12px] leading-relaxed text-secondary">
+                  Saver aims below this number, best value at it, step up around 1.35×. Exact
+                  totals are shown before you click anything.
+                </p>
+              </div>
+            </section>
 
-          {/* Step 4 — style */}
-          <div className="flex flex-col rounded-2xl border border-hairline-soft bg-subtle/60 p-4">
-            <StepHead
-              n={4}
-              title="Pick a design direction"
-              hint={setup ? "Tap a look — the build on screen re-ranks instantly." : "Shown as a palette, never as a fake product photo."}
-            />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {meta.styles.map((s) => {
-                const on = s.key === style;
-                const preview = STYLE_PREVIEWS[s.key] ?? STYLE_PREVIEWS.no_preference;
-                const applying = applyingStyle === s.key;
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    aria-pressed={on}
-                    aria-busy={applying}
-                    aria-label={`${s.label} — ${s.description}`}
-                    onClick={() => chooseStyle(s.key)}
-                    className={cn(
-                      "group relative overflow-hidden rounded-xl border p-1.5 text-left transition-all duration-200",
-                      on
-                        ? "border-emerald-400/70 bg-[var(--dw-green-surface)] shadow-[0_10px_28px_-20px_rgba(16,185,129,0.9)] ring-1 ring-emerald-400/30"
-                        : "border-hairline bg-card hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-[0_10px_22px_-20px_rgba(16,185,129,0.7)]",
-                    )}
-                  >
-                    <span className="relative block">
-                      <StyleRoomPreview styleKey={s.key} />
-                      {on && (
-                        <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_2px_8px_rgba(4,120,87,0.4)]">
-                          <Check className="h-3 w-3" strokeWidth={3.5} />
-                        </span>
-                      )}
-                      {applying && (
-                        <span className="absolute inset-0 grid place-items-center rounded-[7px] bg-[rgba(7,37,28,0.55)]">
-                          <Loader2 className="h-4 w-4 animate-spin text-white" />
-                        </span>
-                      )}
+            {/* ── 3 + 4 · Optional refinements, folded ────────────────── */}
+            <div className="rounded-card border border-hairline bg-subtle">
+              <button
+                type="button"
+                aria-expanded={refineOpen}
+                aria-controls="setup-refinements"
+                onClick={() => setRefineOpen((v) => !v)}
+                className="setup-focus flex min-h-[52px] w-full items-center justify-between gap-3 rounded-card px-3.5 py-2.5 text-left"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <SlidersHorizontal
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[var(--dw-green-main)]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-extrabold text-headline">
+                      Already own something? Pick a look?
                     </span>
-                    <span className="mt-2 flex items-start justify-between gap-1 px-0.5">
-                      <span className="text-[10.5px] font-extrabold leading-tight text-headline">
-                        {s.label}
-                      </span>
-                      <span
-                        className={cn(
-                          "mt-[1px] shrink-0 rounded-full px-1.5 py-[2px] text-[7px] font-extrabold uppercase tracking-[0.08em]",
-                          on
-                            ? "bg-emerald-500/15 text-[var(--dw-green-mid)]"
-                            : "bg-elevated text-muted",
-                        )}
+                    <span className="block truncate text-[12px] font-semibold text-secondary">
+                      {owned.length === 0
+                        ? "Nothing owned"
+                        : `${owned.length} owned ${owned.length === 1 ? "item" : "items"}`}{" "}
+                      · {styleLabel}
+                    </span>
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    "h-4 w-4 shrink-0 text-secondary transition-transform",
+                    refineOpen && "rotate-180",
+                  )}
+                />
+              </button>
+
+              <div
+                id="setup-refinements"
+                hidden={!refineOpen}
+                className="border-t border-hairline-soft px-3.5 pb-3.5 pt-3"
+              >
+                <section aria-labelledby="setup-step-owned">
+                  <StepHead
+                    id="setup-step-owned"
+                    n={3}
+                    title="What do you already own?"
+                    hint="Those slots are removed and their share is spread across the rest."
+                  />
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {activeSpace.ownedOptions.map((o) => {
+                      const on = owned.includes(o.key);
+                      return (
+                        <button
+                          key={o.key}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleOwned(o.key)}
+                          className={cn(
+                            "setup-focus inline-flex min-h-[40px] items-center gap-1.5 rounded-btn border px-2.5 text-[12.5px] font-bold transition-colors",
+                            on
+                              ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-main)]"
+                              : "border-hairline bg-card text-secondary hover:border-hairline-strong hover:text-headline",
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "grid h-4 w-4 shrink-0 place-items-center rounded-xs border",
+                              on
+                                ? "border-transparent bg-[#067049] text-[#f2fbf6]"
+                                : "border-hairline-strong",
+                            )}
+                          >
+                            {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                          </span>
+                          {o.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-btn border border-hairline-soft bg-card px-2.5 py-2">
+                    <span className="text-[12px] leading-snug text-secondary">
+                      {owned.length === 0
+                        ? "None selected — we will price every slot."
+                        : `${owned.length} ${owned.length === 1 ? "item" : "items"} kept out of the build.`}
+                    </span>
+                    {owned.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setOwned([])}
+                        className="setup-focus inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-btn px-2 text-[12px] font-extrabold text-[var(--dw-green-main)] hover:bg-[var(--dw-green-surface)]"
                       >
-                        {on ? "Selected" : preview.caption.split(" · ")[0]}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block px-0.5 text-[8.5px] leading-snug text-muted">
-                      {preview.caption}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-auto flex items-start gap-1.5 pt-3 text-[9px] leading-relaxed text-muted">
-              <SpaceIcon className="mt-0.5 h-3 w-3 shrink-0 text-[var(--dw-green-mid)]" />
-              {setup
-                ? "Your tier stays put. The look only re-ranks products that already fit the budget and the deal evidence."
-                : "The look only breaks ties between products that already fit the budget and the deal evidence. It can never outrank a bad price."}
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-2 text-[12px] leading-relaxed text-secondary">
+                    We do not put a rupee value on what you already own. We never knew its price,
+                    and inventing one would make the savings line look better than it is.
+                  </p>
+                </section>
+
+                <section aria-labelledby="setup-step-style" className="mt-4">
+                  <StepHead
+                    id="setup-step-style"
+                    n={4}
+                    title="Pick a design direction"
+                    hint={
+                      setup
+                        ? "Tap a look — the build on screen re-ranks instantly."
+                        : "Shown as a palette, never as a fake product photo."
+                    }
+                  />
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    {meta.styles.map((s) => {
+                      const on = s.key === style;
+                      const preview = STYLE_PREVIEWS[s.key] ?? STYLE_PREVIEWS.no_preference;
+                      const applying = applyingStyle === s.key;
+                      return (
+                        <button
+                          key={s.key}
+                          type="button"
+                          aria-pressed={on}
+                          aria-busy={applying}
+                          aria-label={`${s.label} — ${s.description}`}
+                          onClick={() => chooseStyle(s.key)}
+                          className={cn(
+                            "setup-focus group relative overflow-hidden rounded-card border p-1.5 text-left transition-colors",
+                            on
+                              ? "border-[var(--dw-green-main)] bg-[var(--dw-green-surface)]"
+                              : "border-hairline bg-card hover:border-hairline-strong",
+                          )}
+                        >
+                          <span className="relative block">
+                            <StyleRoomPreview styleKey={s.key} />
+                            {on && (
+                              <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-xs bg-[#067049] text-[#f2fbf6]">
+                                <Check className="h-3.5 w-3.5" strokeWidth={3.5} />
+                              </span>
+                            )}
+                            {applying && (
+                              <span className="absolute inset-0 grid place-items-center rounded-sm bg-[rgba(7,37,28,0.6)]">
+                                <Loader2 className="h-4 w-4 animate-spin text-white" />
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-1.5 block px-0.5 text-[12.5px] font-extrabold leading-tight text-headline">
+                            {s.label}
+                          </span>
+                          <span className="mt-0.5 block px-0.5 text-[12px] leading-snug text-secondary">
+                            {on ? "Selected · " : ""}
+                            {preview.caption}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[12px] leading-relaxed text-secondary">
+                    The look only breaks ties between products that already fit the budget and the
+                    deal evidence. It can never outrank a bad price.
+                  </p>
+                </section>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Generate */}
-        <div className="flex flex-col gap-3 border-t border-hairline bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="text-[10px] leading-relaxed text-muted">
-            <span className="font-extrabold text-headline">Free, no sign-in.</span> The result is
-            recomposed from current observations each time.{" "}
-            {setup ? `${setup.catalogueSize} tracked listings searched.` : ""}
-          </div>
+        <div className="flex flex-col gap-3 border-t border-hairline bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p className="text-[12.5px] leading-relaxed text-secondary">
+            <span className="font-extrabold text-headline">Free, no sign-in.</span>{" "}
+            {setup
+              ? `${setup.catalogueSize.toLocaleString("en-IN")} tracked listings searched for this build.`
+              : "Recomposed from current observations each time you generate."}
+          </p>
           <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             {configDirty && (
-              <span className="text-center text-[9.5px] font-bold text-amber-600 dark:text-amber-300">
+              <span
+                role="status"
+                className="text-center text-[12.5px] font-bold setup-wait-ink"
+              >
                 Selections changed
               </span>
             )}
@@ -709,18 +772,18 @@ export function SetupsClient({
               onClick={() => void build()}
               disabled={loading}
               aria-busy={loading}
-              className="btn-cta inline-flex h-11 min-w-[250px] items-center justify-center gap-2 rounded-btn px-5 text-[12.5px] font-extrabold"
+              className="btn-cta inline-flex h-12 min-w-[250px] items-center justify-center gap-2 rounded-btn px-5 text-[14px] font-extrabold"
             >
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Composing from real prices…
                 </>
               ) : (
                 <>
                   <GeminiIcon className="h-4 w-4" />
-                  Generate deal-verified setup
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  Generate setup
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
             </button>
@@ -729,17 +792,23 @@ export function SetupsClient({
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-400/35 bg-red-500/[0.06] px-4 py-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-          <div>
-            <div className="text-[11.5px] font-extrabold text-red-700 dark:text-red-300">
+        <div
+          role="alert"
+          className="mt-4 flex items-start gap-2.5 rounded-card border border-[var(--verdict-avoid)]/40 bg-[var(--verdict-avoid)]/[0.07] px-4 py-3"
+        >
+          <AlertTriangle
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--verdict-avoid)]"
+          />
+          <div className="min-w-0">
+            <div className="text-[13.5px] font-extrabold text-[var(--verdict-avoid)]">
               Couldn&apos;t build this setup
             </div>
-            <p className="mt-0.5 text-[10.5px] leading-relaxed text-secondary">{error}</p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-body">{error}</p>
             <button
               type="button"
               onClick={() => void build()}
-              className="mt-1.5 text-[10px] font-extrabold text-red-700 underline underline-offset-2 dark:text-red-300"
+              className="setup-focus mt-2 inline-flex min-h-[40px] items-center rounded-btn border border-[var(--verdict-avoid)]/40 px-3 text-[12.5px] font-extrabold text-[var(--verdict-avoid)] hover:bg-[var(--verdict-avoid)]/10"
             >
               Try again
             </button>
@@ -749,22 +818,26 @@ export function SetupsClient({
 
       <div ref={resultsRef} className="scroll-mt-24">
         {setup ? (
-          <div className="mt-9">
+          <div className="mt-7">
             <SetupResults
               setup={setup}
               tierKey={tierKey}
               onTierChange={setTierKey}
               configDirty={configDirty}
               shareUrl={shareUrl}
+              headingRef={resultsHeadingRef}
             />
           </div>
         ) : (
-          <div className="mt-9 rounded-card border border-dashed border-hairline-strong bg-subtle p-10 text-center">
-            <Sparkles className="mx-auto h-7 w-7 text-[var(--dw-green-mid)]" />
+          <div className="mt-7 rounded-card border border-dashed border-hairline-strong bg-subtle p-8 text-center">
+            <Sparkles
+              aria-hidden="true"
+              className="mx-auto h-6 w-6 text-[var(--dw-green-main)]"
+            />
             <h3 className="mt-2 text-[16px] font-extrabold text-headline">
               Your setup will appear here
             </h3>
-            <p className="mx-auto mt-1 max-w-md text-[11.5px] leading-relaxed text-secondary">
+            <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-secondary">
               Pick a space and budget above, then generate. If the tracked catalogue cannot fill a
               slot, you will see the gap and the reason — never a placeholder product.
             </p>
@@ -772,34 +845,18 @@ export function SetupsClient({
         )}
       </div>
 
-      {/* Method strip */}
-      <div className="mt-10 grid gap-3 md:grid-cols-3">
-        <MethodCard
-          icon={<ShieldCheck className="h-4 w-4" />}
-          title="Real listings, real observations"
-          body="Every item is a live listing from a store we track, with real recorded price points behind it. Missing history is flagged, never papered over."
-        />
-        <MethodCard
-          icon={<Layers className="h-4 w-4" />}
-          title="Phased on purpose"
-          body="Phase 1 is what the space needs to function. Phase 2 is what makes it feel finished. Buying in that order protects you from a pretty room with no bed."
-        />
-        <MethodCard
-          icon={<Wallet className="h-4 w-4" />}
-          title="One budget, three honest reads"
-          body="Saver, best value and step-up are three allocations of the same blueprint. The score shows coverage, budget fit, evidence and deal quality — with its formula visible."
-        />
-      </div>
-
-      <details className="group mt-4 rounded-xl border border-hairline bg-card">
-        <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-[11.5px] font-extrabold text-headline">
+      <details className="group mt-6 rounded-card border border-hairline bg-card">
+        <summary className="setup-focus flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 rounded-card px-4 py-3 text-[13.5px] font-extrabold text-headline marker:hidden">
           <span className="inline-flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--dw-green-mid)]" />
+            <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--dw-green-main)]" />
             How a setup is selected — the short, honest version
           </span>
-          <ChevronDown className="h-4 w-4 text-muted transition-transform group-open:rotate-180" />
+          <ChevronDown
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 text-secondary transition-transform group-open:rotate-180"
+          />
         </summary>
-        <div className="border-t border-hairline-soft px-4 py-4 text-[10.5px] leading-relaxed text-secondary">
+        <div className="border-t border-hairline-soft px-4 py-4 text-[13px] leading-relaxed text-secondary">
           <p>
             Each slot gets a target spend derived from its share of the blueprint. We collect every
             tracked listing that matches the slot and falls inside that slot&apos;s price envelope,
@@ -825,36 +882,31 @@ function buildParams(space: string, budget: number, owned: string[], style: stri
   return p;
 }
 
-function StepHead({ n, title, hint }: { n: number; title: string; hint: string }) {
+function StepHead({
+  id,
+  n,
+  title,
+  hint,
+}: {
+  id: string;
+  n: number;
+  title: string;
+  hint: string;
+}) {
   return (
     <div>
       <div className="flex items-center gap-2">
-        <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--dw-green-surface)] text-[10px] font-extrabold text-[var(--dw-green-mid)] ring-1 ring-[var(--dw-green-border)]">
+        <span
+          aria-hidden="true"
+          className="tabular grid h-5 w-5 shrink-0 place-items-center rounded-xs bg-[var(--dw-green-surface)] text-[12px] font-extrabold text-[var(--dw-green-main)] ring-1 ring-[var(--dw-green-border)]"
+        >
           {n}
         </span>
-        <h3 className="text-[12.5px] font-extrabold tracking-[-0.01em] text-headline">{title}</h3>
+        <h3 id={id} className="text-[14px] font-extrabold tracking-[-0.01em] text-headline">
+          {title}
+        </h3>
       </div>
-      <p className="mt-0.5 pl-7 text-[9.5px] leading-snug text-muted">{hint}</p>
-    </div>
-  );
-}
-
-function MethodCard({
-  icon,
-  title,
-  body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="rounded-xl border border-hairline bg-card p-3.5">
-      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]">
-        {icon}
-      </div>
-      <h3 className="mt-2 text-[11.5px] font-extrabold text-headline">{title}</h3>
-      <p className="mt-1 text-[10px] leading-relaxed text-secondary">{body}</p>
+      <p className="mt-0.5 pl-7 text-[12px] leading-snug text-secondary">{hint}</p>
     </div>
   );
 }

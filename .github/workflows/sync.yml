@@ -12,8 +12,12 @@ name: DealSense price sync
 #
 # Repository secrets: DEALSENSE_URL (e.g. https://dealsense.in) and CRON_SECRET.
 on:
-  schedule:
-    - cron: "*/20 * * * *"
+  # Scheduled capture is paused. The site serves a snapshot published from the
+  # owner's PC, and /api/cron/* answers with an explicit skip, so a scheduled run
+  # would only spend Actions minutes to be told nothing happened. Re-enable the
+  # cron only if the deployment goes back to reading and writing Turso directly.
+  # schedule:
+  #   - cron: "*/20 * * * *"
   workflow_dispatch:
 
 concurrency:

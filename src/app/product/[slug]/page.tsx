@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { unstable_cache } from "next/cache";
+import { guardedCache, hasArrays } from "@/lib/cache";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
@@ -35,18 +35,21 @@ const loadForRequest = cache(async (slug: string) => {
   }
 });
 
-const loadSidePanels = unstable_cache(
-  async (productId: string, listingId: string, listingTitle: string, slug: string) => {
-    const [reviews, similar, comparison, siblings] = await Promise.all([
-      getReviewsForProduct(productId),
-      getSimilarProducts(productId, 8),
-      getStoreComparison(productId, listingId, listingTitle),
-      getVariantSiblings(productId, 8),
-    ]);
-    return { reviews, similar, comparison, siblings, slug };
-  },
-  ["product-side-panels-v1"],
+async function readSidePanels(productId: string, listingId: string, listingTitle: string, slug: string) {
+  const [reviews, similar, comparison, siblings] = await Promise.all([
+    getReviewsForProduct(productId),
+    getSimilarProducts(productId, 8),
+    getStoreComparison(productId, listingId, listingTitle),
+    getVariantSiblings(productId, 8),
+  ]);
+  return { reviews, similar, comparison, siblings, slug };
+}
+
+const loadSidePanels = guardedCache(
+  readSidePanels,
+  ["product-side-panels-v2"],
   { revalidate: 120 },
+  (v) => hasArrays(v, ["reviews", "similar", "siblings"]) && typeof (v as { slug?: unknown }).slug === "string",
 );
 
 export async function generateMetadata({

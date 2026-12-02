@@ -12,13 +12,26 @@ export const maxDuration = 30;
 export const metadata: Metadata = {
   title: "Live price drops, checked before they are shown",
   description:
-    "The deals DealSense has re-read from the store in the last twenty minutes: at or near their own recorded low, in stock, and gone the moment the price moves. An empty list is a truthful answer, not a bug.",
+    "The deals DealSense has re-read from the store: at or near their own recorded low, in stock, and each stamped with the time it was checked. An empty list is a truthful answer, not a bug.",
   alternates: { canonical: `${site.url}/live` },
 };
 
 export default async function LivePage() {
   const deals = await getLiveDeals(30).catch(() => []);
   const live = deals.length > 0;
+  // A published snapshot carries checks captured on the owner's PC. Label them
+  // by their real age rather than calling an hours-old read "live".
+  const newestCheck = live ? Math.max(...deals.map((d) => d.verifiedAt)) : null;
+  const fresh = newestCheck !== null && Date.now() - newestCheck <= 20 * 60 * 1000;
+  const checkedOn =
+    newestCheck === null
+      ? null
+      : new Date(newestCheck).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Kolkata",
+        });
 
   const breadcrumb = {
     "@context": "https://schema.org",
@@ -39,13 +52,18 @@ export default async function LivePage() {
         </nav>
 
         <header className="mt-5 max-w-3xl">
-          {live ? (
+          {fresh ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-[var(--dw-green-surface)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--dw-green-mid)]">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
               </span>
               Live · checked in the last 20 minutes
+            </span>
+          ) : live ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-[var(--dw-green-surface)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--dw-green-mid)]">
+              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              Checked {checkedOn}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-subtle px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-secondary">
@@ -57,9 +75,11 @@ export default async function LivePage() {
             Drops we verified, not drops we heard about
           </h1>
           <p className="mt-3 text-[14.5px] leading-relaxed text-body">
-            {live
+            {fresh
               ? "Every card here was read from the store in the last twenty minutes. It is at or near its own recorded low, or at least a tenth under its own average. When the price moves or the listing goes out of stock, the card disappears — there is nothing to catch up on."
-              : "Nothing has been re-read from a store in the last twenty minutes, so this feed is empty. That is the honest state, not a bug: the prices we still track are on the deals page, each dated with when we last recorded it."}
+              : live
+                ? `Every card here was read from the store on ${checkedOn}, at or near its own recorded low or at least a tenth under its own average. Each one carries its own check time, so you can see exactly how old the price is before you click.`
+                : "Nothing has been re-read from a store in the last twenty minutes, so this feed is empty. That is the honest state, not a bug: the prices we still track are on the deals page, each dated with when we last recorded it."}
           </p>
         </header>
 

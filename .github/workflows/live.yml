@@ -7,8 +7,11 @@ name: DealSense live deals
 #
 # Repository secrets: DEALSENSE_URL and CRON_SECRET.
 on:
-  schedule:
-    - cron: "*/5 * * * *"
+  # Scheduled capture is paused. Live deals are verified on the owner's PC and
+  # published with the snapshot; /api/cron/live answers with an explicit skip.
+  # Re-enable only for a deployment that reads and writes Turso directly.
+  # schedule:
+  #   - cron: "*/5 * * * *"
   workflow_dispatch:
 
 concurrency:

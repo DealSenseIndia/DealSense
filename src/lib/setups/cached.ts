@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { guardedCache } from "../cache";
 import { buildSetup, type SetupBuildResult } from "./engine";
 
 /**
@@ -11,7 +11,7 @@ import { buildSetup, type SetupBuildResult } from "./engine";
  * Deliberately not imported by scripts/ — `next/cache` only exists inside the
  * Next server, and the import scripts call `buildSetup` directly.
  */
-export const buildSetupCached = unstable_cache(
+export const buildSetupCached = guardedCache(
   async (
     space: string,
     budget: number,
@@ -20,6 +20,12 @@ export const buildSetupCached = unstable_cache(
   ): Promise<SetupBuildResult> => buildSetup({ space, budget, style, owned }),
   // Bump this whenever the builder logic changes: Vercel keeps the ISR cache
   // across deployments, so the old picks can otherwise outlive the fix.
-  ["setup-build-v5"],
+  ["setup-build-v6"],
   { revalidate: 120 },
+  (v) =>
+    !!v &&
+    typeof v === "object" &&
+    Array.isArray((v as SetupBuildResult).tiers) &&
+    (v as SetupBuildResult).tiers.length > 0 &&
+    typeof (v as SetupBuildResult).catalogueSize === "number",
 );

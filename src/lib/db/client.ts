@@ -1,16 +1,86 @@
 import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { accessSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import * as schema from "./schema";
+import { SCHEMA_DDL } from "./schema-ddl";
+
+export { SCHEMA_DDL };
 
 /**
- * A single libSQL client.
- * - Local dev:  file:./data/dealsense.db  (zero config)
- * - Production: libsql://…turso.io        (free tier)
+ * Where the app reads from.
+ *
+ * 1. Local development: `TURSO_DATABASE_URL=file:./data/…` wins, so the PC
+ *    database stays the working copy the scraper writes to.
+ * 2. Published site: `data/runtime.db`, rebuilt from the committed `snapshot/`
+ *    read-model by `scripts/build-snapshot-db.ts` before every build. Reads are
+ *    local disk — no network, no row-read quota, no blocked months.
+ * 3. Fallback: whatever `TURSO_DATABASE_URL` says.
  */
+const RUNTIME_REL = "data/runtime.db";
+const SNAPSHOT_META = "snapshot/meta.json";
+
+export interface SnapshotMeta {
+  version: number;
+  generatedAt: number;
+  workingDb: string;
+  sources: string[];
+  counts: Record<string, number>;
+  newestCheckAt: number | null;
+  newestObservationAt: number | null;
+}
+
+function findRuntimeFile(): string | null {
+  // Next traces the file into the serverless bundle relative to the app root.
+  const candidates = [resolve(RUNTIME_REL), resolve(process.cwd(), RUNTIME_REL)];
+  for (const c of candidates) if (existsSync(c)) return c;
+  return null;
+}
+
+/** Serverless bundles are read-only; SQLite needs a writable directory. */
+function writableCopy(src: string): string {
+  try {
+    accessSync(dirname(src), constants.W_OK);
+    return src;
+  } catch {
+    /* read-only bundle — fall through to /tmp */
+  }
+  const dest = join(tmpdir(), "dealsense-runtime.db");
+  const st = statSync(src);
+  const stamp = `${st.size}:${Math.round(st.mtimeMs)}`;
+  const stampFile = `${dest}.stamp`;
+  const current = existsSync(stampFile) ? readFileSync(stampFile, "utf8").trim() : "";
+  if (!existsSync(dest) || current !== stamp) {
+    copyFileSync(src, dest);
+    writeFileSync(stampFile, stamp);
+  }
+  return dest;
+}
+
+const explicitUrl = process.env.TURSO_DATABASE_URL ?? null;
+const usesExplicitFile = Boolean(explicitUrl && explicitUrl.startsWith("file:"));
+const remoteUrl = usesExplicitFile ? null : explicitUrl;
+
+const runtimeFile = usesExplicitFile ? null : findRuntimeFile();
+
+/** True when this process serves the published snapshot rather than a live database. */
+export const isSnapshotRuntime = Boolean(runtimeFile);
+
+export const snapshotMeta: SnapshotMeta | null = (() => {
+  if (!isSnapshotRuntime || !existsSync(SNAPSHOT_META)) return null;
+  try {
+    return JSON.parse(readFileSync(SNAPSHOT_META, "utf8")) as SnapshotMeta;
+  } catch {
+    return null;
+  }
+})();
+
 function resolveUrl(): string {
-  return process.env.TURSO_DATABASE_URL || "file:./data/dealsense.db";
+  const explicit = process.env.TURSO_DATABASE_URL;
+  if (explicit && explicit.startsWith("file:")) return explicit;
+  if (runtimeFile) return `file:${writableCopy(runtimeFile)}`;
+  return explicit || "file:./data/dealsense.db";
 }
 
 function ensureLocalDir(url: string) {
@@ -42,150 +112,21 @@ export const client: Client =
 export const db: LibSQLDatabase<typeof schema> =
   global.__dealsense_db ?? drizzle(client, { schema });
 
+/**
+ * Analytics-only connection to the hosted database. The published snapshot is
+ * ephemeral per instance, so outbound-click events would vanish on recycle;
+ * they go to the hosted `events` table instead. Best effort by construction —
+ * see recordEvent, which swallows every failure.
+ */
+export const writeClient: Client | null =
+  isSnapshotRuntime && remoteUrl
+    ? createClient({ url: remoteUrl, authToken: process.env.TURSO_AUTH_TOKEN })
+    : null;
+
 if (process.env.NODE_ENV !== "production") {
   global.__dealsense_client = client;
   global.__dealsense_db = db;
 }
-
-/** Idempotent schema creation so the app works with zero setup. */
-export const SCHEMA_DDL = `
-CREATE TABLE IF NOT EXISTS products (
-  id TEXT PRIMARY KEY,
-  slug TEXT NOT NULL,
-  title TEXT NOT NULL,
-  brand TEXT,
-  category TEXT,
-  image_url TEXT,
-  images TEXT,
-  specs TEXT,
-  identity_key TEXT,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-CREATE UNIQUE INDEX IF NOT EXISTS products_slug_idx ON products (slug);
-CREATE INDEX IF NOT EXISTS products_identity_idx ON products (identity_key);
-
-CREATE TABLE IF NOT EXISTS listings (
-  id TEXT PRIMARY KEY,
-  product_id TEXT NOT NULL,
-  merchant TEXT NOT NULL,
-  merchant_product_id TEXT NOT NULL,
-  url TEXT NOT NULL,
-  title TEXT,
-  price REAL,
-  mrp REAL,
-  currency TEXT NOT NULL DEFAULT 'INR',
-  in_stock INTEGER,
-  seller TEXT,
-  rating REAL,
-  review_count INTEGER,
-  image_url TEXT,
-  shipping REAL,
-  last_checked_at INTEGER,
-  next_check_at INTEGER,
-  failure_count INTEGER NOT NULL DEFAULT 0,
-  last_error TEXT,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-CREATE UNIQUE INDEX IF NOT EXISTS listings_merchant_product_idx ON listings (merchant, merchant_product_id);
-CREATE INDEX IF NOT EXISTS listings_product_idx ON listings (product_id);
-CREATE INDEX IF NOT EXISTS listings_next_check_idx ON listings (next_check_at);
-
-CREATE TABLE IF NOT EXISTS observations (
-  id TEXT PRIMARY KEY,
-  listing_id TEXT NOT NULL,
-  price REAL,
-  mrp REAL,
-  shipping REAL,
-  coupon REAL,
-  bank_discount REAL,
-  effective_price REAL,
-  seller TEXT,
-  rating REAL,
-  review_count INTEGER,
-  in_stock INTEGER,
-  source TEXT NOT NULL,
-  observed_at INTEGER NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS observations_listing_idx ON observations (listing_id);
-CREATE INDEX IF NOT EXISTS observations_observed_idx ON observations (observed_at);
-
-CREATE TABLE IF NOT EXISTS reviews (
-  id TEXT PRIMARY KEY,
-  listing_id TEXT NOT NULL,
-  author TEXT,
-  stars REAL,
-  title TEXT,
-  body TEXT,
-  reviewed_at TEXT,
-  verified INTEGER NOT NULL DEFAULT 0,
-  variant TEXT,
-  helpful INTEGER,
-  source TEXT NOT NULL DEFAULT 'store',
-  created_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS reviews_listing_idx ON reviews (listing_id);
-CREATE INDEX IF NOT EXISTS reviews_stars_idx ON reviews (stars);
-
-CREATE TABLE IF NOT EXISTS alerts (
-  id TEXT PRIMARY KEY,
-  product_id TEXT NOT NULL,
-  listing_id TEXT NOT NULL,
-  alert_type TEXT NOT NULL DEFAULT 'TARGET_PRICE',
-  target_price REAL,
-  baseline_price REAL,
-  target_percent REAL,
-  target_score INTEGER,
-  status TEXT NOT NULL DEFAULT 'ARMED',
-  channel TEXT NOT NULL DEFAULT 'telegram',
-  contact TEXT,
-  cooldown_until INTEGER,
-  last_triggered_at INTEGER,
-  last_trigger_price REAL,
-  trigger_count INTEGER NOT NULL DEFAULT 0,
-  is_persistent INTEGER NOT NULL DEFAULT 1,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS alerts_listing_idx ON alerts (listing_id);
-CREATE INDEX IF NOT EXISTS alerts_status_idx ON alerts (status);
-
-CREATE TABLE IF NOT EXISTS alert_events (
-  id TEXT PRIMARY KEY,
-  alert_id TEXT NOT NULL,
-  type TEXT NOT NULL,
-  payload TEXT,
-  created_at INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS events (
-  id TEXT PRIMARY KEY,
-  type TEXT NOT NULL,
-  payload TEXT,
-  created_at INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS live_deals (
-  id TEXT PRIMARY KEY,
-  listing_id TEXT NOT NULL,
-  product_id TEXT NOT NULL,
-  price REAL NOT NULL,
-  mrp REAL,
-  low_price REAL,
-  avg_price REAL,
-  source TEXT NOT NULL DEFAULT 'price_watch',
-  starts_at INTEGER NOT NULL,
-  verified_at INTEGER NOT NULL,
-  expires_at INTEGER,
-  status TEXT NOT NULL DEFAULT 'ACTIVE',
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS live_deals_status_idx ON live_deals (status, verified_at);
-CREATE INDEX IF NOT EXISTS live_deals_listing_idx ON live_deals (listing_id);
-`;
 
 export function ensureSchema(): Promise<void> {
   if (!global.__dealsense_ready) {

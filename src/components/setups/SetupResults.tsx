@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,7 +15,7 @@ import {
   Sparkles,
   TrendingDown,
 } from "lucide-react";
-import type { SetupBuildResult, SetupItem, SetupTierResult } from "@/lib/setups/engine";
+import type { SetupBuildResult, SetupItem } from "@/lib/setups/engine";
 import { applySwaps } from "@/lib/setups/swap";
 import { SetupItemCard } from "./SetupItemCard";
 import { SetupBundleModal } from "./SetupBundleModal";
@@ -41,18 +41,24 @@ function reasonLabel(reason: string): string {
   return reason;
 }
 
+/** The panel every tier tab points at. One panel, re-labelled by the active tab. */
+const PANEL_ID = "setup-tier-panel";
+const tabId = (key: string) => `setup-tier-tab-${key}`;
+
 export function SetupResults({
   setup,
   tierKey,
   onTierChange,
   configDirty,
   shareUrl,
+  headingRef,
 }: {
   setup: SetupBuildResult;
   tierKey: string;
   onTierChange: (key: string) => void;
   configDirty: boolean;
   shareUrl: string;
+  headingRef?: React.Ref<HTMLHeadingElement>;
 }) {
   const [bundleOpen, setBundleOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -82,6 +88,33 @@ export function SetupResults({
     () => new Map(baseTier.items.map((i) => [i.slotKey, i])),
     [baseTier],
   );
+
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  function selectTier(key: string) {
+    if (key === tier.key) return;
+    // A customised tier is not transferable: start the next tier from its own
+    // recommended picks.
+    setSwaps({});
+    setSwapError(null);
+    onTierChange(key);
+  }
+
+  /** Roving tabindex + arrow keys, so the tier switcher is a real tablist. */
+  function onTabKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const keys = setup.tiers.map((t) => t.key);
+    const i = keys.indexOf(tier.key);
+    let next = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (i + 1) % keys.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + keys.length) % keys.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = keys.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const key = keys[next];
+    selectTier(key);
+    tabRefs.current[key]?.focus();
+  }
 
   function swapIn(slotKey: string, listingId: string) {
     const next = { ...applied.applied, [slotKey]: listingId };
@@ -147,33 +180,41 @@ export function SetupResults({
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // Clipboard permission denied. The bundle modal still exposes the URL.
+      setCopied(false);
     }
   }
 
   return (
-    <section id="setup-results" className="scroll-mt-24">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-mid)]">
-            <Sparkles className="h-3.5 w-3.5" /> Your composition
+    <section id="setup-results" aria-labelledby="setup-results-title" className="scroll-mt-24">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.16em] text-[var(--dw-green-main)]">
+            <Sparkles aria-hidden="true" className="h-3.5 w-3.5" /> Your composition
           </span>
-          <h2 className="mt-1.5 text-[26px] font-extrabold tracking-[-0.03em] text-headline sm:text-[32px]">
+          <h2
+            id="setup-results-title"
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-1.5 text-[25px] font-extrabold leading-[1.1] tracking-[-0.03em] text-headline outline-none sm:text-[31px]"
+          >
             {setup.title}
           </h2>
-          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-secondary">
+          <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-secondary">
             {setup.tagline}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1.5 text-[10.5px] font-bold text-secondary">
-          <ShieldCheck className="h-3.5 w-3.5 text-[var(--dw-green-mid)]" />
+        <span className="inline-flex items-center gap-1.5 rounded-btn border border-hairline bg-card px-3 py-2 text-[12px] font-bold text-secondary">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[var(--dw-green-main)]" />
           Every item is a real tracked listing
         </span>
       </div>
 
-      {/* Tier selector */}
+      {/* Tier selector — a real tablist: one tab stop, arrows move between tiers. */}
       <div
         role="tablist"
         aria-label="Budget tiers"
+        aria-orientation="horizontal"
+        onKeyDown={onTabKeyDown}
         className="mt-5 grid gap-2.5 sm:grid-cols-3"
       >
         {setup.tiers.map((t) => {
@@ -181,48 +222,51 @@ export function SetupResults({
           return (
             <button
               key={t.key}
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                // A customised tier is not transferable: start the next tier
-                // from its own recommended picks.
-                setSwaps({});
-                setSwapError(null);
-                onTierChange(t.key);
+              ref={(el) => {
+                tabRefs.current[t.key] = el;
               }}
+              type="button"
+              role="tab"
+              id={tabId(t.key)}
+              aria-selected={active}
+              aria-controls={PANEL_ID}
+              tabIndex={active ? 0 : -1}
+              onClick={() => selectTier(t.key)}
               className={cn(
-                "group relative overflow-hidden rounded-xl border p-3.5 text-left transition-all duration-200",
+                "setup-focus group relative overflow-hidden rounded-card border p-3.5 text-left transition-colors",
                 active
-                  ? "border-emerald-400/60 bg-[var(--dw-green-surface)] shadow-[0_10px_30px_-18px_rgba(16,185,129,0.7)]"
-                  : "border-hairline bg-card hover:border-emerald-400/35 hover:bg-elevated/60",
+                  ? "border-[var(--dw-green-main)] bg-[var(--dw-green-surface)]"
+                  : "border-hairline bg-card hover:border-hairline-strong hover:bg-elevated",
               )}
             >
               <span className="flex items-center justify-between gap-2">
                 <span
                   className={cn(
-                    "text-[13px] font-extrabold tracking-[-0.01em]",
-                    active ? "text-[var(--dw-green-mid)]" : "text-headline",
+                    "text-[14px] font-extrabold tracking-[-0.01em]",
+                    active ? "text-[var(--dw-green-main)]" : "text-headline",
                   )}
                 >
                   {t.label}
                 </span>
                 <span
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.08em]",
+                    "shrink-0 rounded-xs border px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.04em]",
                     active
-                      ? "border-emerald-400/40 bg-card/70 text-[var(--dw-green-mid)]"
-                      : "border-hairline bg-elevated text-muted",
+                      ? "border-[var(--dw-green-border)] bg-card text-[var(--dw-green-main)]"
+                      : "border-hairline bg-elevated text-secondary",
                   )}
                 >
                   {t.badge}
                 </span>
               </span>
-              <span className="mt-1 block text-[10.5px] leading-snug text-secondary">{t.tagline}</span>
-              <span className="mt-2 flex items-center justify-between gap-2">
-                <span className="tabular text-[11px] font-bold text-muted">
+              <span className="mt-1 block text-[12.5px] leading-snug text-secondary">
+                {t.tagline}
+              </span>
+              <span className="mt-2 flex items-end justify-between gap-2">
+                <span className="tabular text-[12px] font-bold text-secondary">
                   aims at {formatINR(t.effectiveBudget)}
                 </span>
-                <span className="tabular text-[11.5px] font-extrabold text-headline">
+                <span className="tabular text-[15px] font-extrabold leading-none text-headline">
                   {formatINR(t.totalPrice)}
                 </span>
               </span>
@@ -231,345 +275,400 @@ export function SetupResults({
         })}
       </div>
 
-      {premiumIsSameBuild && (
-        <p className="mt-2 flex items-start gap-1.5 text-[10.5px] font-semibold leading-snug text-muted">
-          <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-[var(--dw-green-mid)]" />
-          Step up landed on the same picks today. No tracked upgrade was worth the extra spend, so
-          we did not pad the build.
-        </p>
-      )}
-
-      {/* Picks that are honest but expensive right now */}
-      {tier.cautionCount > 0 && (
-        <div className="mt-3 flex items-start gap-3 rounded-xl border border-red-400/30 bg-red-500/[0.06] px-4 py-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-          <div className="min-w-0 text-[11.5px] leading-relaxed text-secondary">
-            <strong className="font-extrabold text-red-700 dark:text-red-300">
-              {tier.cautionCount} {tier.cautionCount === 1 ? "pick is" : "picks are"} priced above
-              what DealSense usually records
-            </strong>
-            <div className="mt-0.5">
-              Those slots stay in the build because the room does not work without them, and every
-              option we track in them is currently Avoid-rated. Each card shows its own recorded low
-              and typical price — buy them last, or wait for the drop.
-            </div>
-          </div>
-        </div>
-      )}
-
-      {configDirty && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.07] px-3 py-2 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-          <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-          Your selections changed. Generate again to rebuild this setup from current prices.
-        </div>
-      )}
-
-      {applied.customized && (
-        <div className="mt-3 flex flex-col gap-2.5 rounded-xl border border-emerald-400/35 bg-[var(--dw-green-surface)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-2">
-            <SlidersHorizontal className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dw-green-mid)]" />
-            <div className="min-w-0 text-[11px] leading-relaxed text-secondary">
-              <strong className="font-extrabold text-headline">
-                Customised build — {Object.keys(applied.applied).length}{" "}
-                {Object.keys(applied.applied).length === 1 ? "slot is" : "slots are"} no longer the
-                recommended pick.
-              </strong>{" "}
-              Totals, phases and savings are recalculated from the swapped prices. Swaps live on
-              this screen only; a shared link rebuilds the default picks.
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={resetAll}
-            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--dw-green-border)] bg-card px-3 text-[10.5px] font-extrabold text-[var(--dw-green-mid)] hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset to recommended
-          </button>
-        </div>
-      )}
-
-      {/* Summary */}
-      <div className="relative mt-4 overflow-hidden rounded-card border border-hairline bg-card shadow-card">
-        <div className="h-[3px] w-full bg-gradient-brand" />
-        <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <SummaryStat label="Total setup cost" value={formatINR(tier.totalPrice)} tone="brand" />
-              <SummaryStat
-                label="Below listed MRP"
-                value={tier.savingsVsMrp ? formatINR(tier.savingsVsMrp) : "—"}
-              />
-              <SummaryStat
-                label={`Remaining of ${formatINR(setup.requestedBudget)}`}
-                value={formatINR(tier.budgetRemaining)}
-                tone={tier.budgetRemaining < 0 ? "red" : "default"}
-                hint={tier.budgetRemaining < 0 ? "Over your budget at this tier" : undefined}
-              />
-              <SummaryStat
-                label="Slot coverage"
-                value={`${tier.completeness.filled}/${tier.completeness.slotsTotal}`}
-                hint={`${tier.completeness.essentialFilled}/${tier.completeness.essentialTotal} essentials`}
-              />
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10.5px] font-semibold text-muted">
-              <span className="inline-flex items-center gap-1">
-                <Layers className="h-3 w-3" />
-                {tier.storeCount} {tier.storeCount === 1 ? "store" : "stores"}
-              </span>
-              <span aria-hidden>·</span>
-              <span>{tier.items.length} verified picks</span>
-              {tier.completeness.withHistory > 0 && (
-                <>
-                  <span aria-hidden>·</span>
-                  <span>{tier.completeness.withHistory} with confident history</span>
-                </>
-              )}
-              <span aria-hidden>·</span>
-              <span>Phase 1 {formatINR(tier.phase1Total)} / Phase 2 {formatINR(tier.phase2Total)}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 rounded-xl border border-hairline-soft bg-subtle px-4 py-3 lg:min-w-[190px]">
-            <ScoreRing score={tier.setupScore} />
-            <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted">
-                Setup score
-              </div>
-              <div className="mt-0.5 text-[11px] leading-snug text-secondary">
-                {tier.setupScore === null
-                  ? "Not scored — nothing real to score yet."
-                  : "Coverage, budget fit, evidence and deal quality."}
-              </div>
-              <div className="mt-1 text-[9px] font-bold text-muted">Formula below, 40/20/20/20</div>
-            </div>
-          </div>
-        </div>
-
-        {tier.scoreBreakdown && (
-          <details className="group border-t border-hairline-soft">
-            <summary className="flex cursor-pointer items-center justify-between px-4 py-2.5 text-[10.5px] font-bold text-secondary hover:text-headline sm:px-5">
-              Score breakdown — auditable, weighted, no hidden factors
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
-            </summary>
-            <div className="grid gap-2.5 border-t border-hairline-soft bg-subtle px-4 py-4 sm:grid-cols-2 sm:px-5">
-              {SCORE_ROWS.map((row) => {
-                const value = tier.scoreBreakdown
-                  ? (tier.scoreBreakdown[row.key] as number)
-                  : 0;
-                return (
-                  <div key={row.key} className="rounded-lg border border-hairline bg-card px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-extrabold text-headline">{row.label}</span>
-                      <span className="tabular text-[10px] font-bold text-secondary">
-                        {Math.round(value * row.weight)}/{row.weight} pts
-                      </span>
-                    </div>
-                    <div
-                      className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-elevated"
-                      role="progressbar"
-                      aria-valuenow={Math.round(value * 100)}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={row.label}
-                    >
-                      <div
-                        className="h-full rounded-full bg-gradient-brand"
-                        style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}
-                      />
-                    </div>
-                    <div className="mt-1 text-[9.5px] leading-snug text-muted">{row.hint}</div>
-                  </div>
-                );
-              })}
-              <p className="text-[9.5px] leading-relaxed text-muted sm:col-span-2">
-                {tier.scoreBreakdown.note}
-              </p>
-            </div>
-          </details>
+      <div
+        role="tabpanel"
+        id={PANEL_ID}
+        aria-labelledby={tabId(tier.key)}
+        tabIndex={0}
+        className="setup-focus rounded-card outline-none"
+      >
+        {premiumIsSameBuild && (
+          <p className="mt-2.5 flex items-start gap-1.5 text-[12.5px] font-semibold leading-snug text-secondary">
+            <ShieldCheck
+              aria-hidden="true"
+              className="mt-px h-4 w-4 shrink-0 text-[var(--dw-green-main)]"
+            />
+            Step up landed on the same picks today. No tracked upgrade was worth the extra spend, so
+            we did not pad the build.
+          </p>
         )}
-      </div>
 
-      {/* Owned-items guard */}
-      {setup.owned.count > 0 && (
-        <div className="mt-3 flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-[var(--dw-green-surface)] px-4 py-3">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dw-green-mid)]" />
-          <div className="min-w-0 text-[11.5px] leading-relaxed text-secondary">
-            <strong className="font-extrabold text-headline">
-              Trust Guard: {setup.owned.count} {setup.owned.count === 1 ? "item" : "items"} kept out
-            </strong>
-            <div className="mt-0.5">
-              You already own: {setup.owned.labels.join(", ")}. We did not estimate what you paid
-              for them; we simply removed those slots and redistributed their budget share.
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Honest gaps */}
-      {openGaps.length > 0 && (
-        <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />
-            <span className="text-[11.5px] font-extrabold text-amber-800 dark:text-amber-200">
-              {openGaps.length} {openGaps.length === 1 ? "slot was" : "slots were"} left unfilled —
-              not estimated
-            </span>
-          </div>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-secondary">
-            A setup is only shown with products DealSense actually tracks at a recorded price. Here
-            is what is missing and why.
-          </p>
-          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-            {openGaps.map((u) => (
-              <li
-                key={u.slotKey}
-                className="rounded-lg border border-hairline bg-card/80 px-2.5 py-1.5 text-[10px]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-headline">{u.slotLabel}</span>
-                  <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                    {reasonLabel(u.reason)}
-                  </span>
-                </div>
-                <div className="mt-0.5 text-[9.5px] leading-relaxed text-muted">{u.detail}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Slots that are open because the build does not need them */}
-      {coveredSlots.length > 0 && (
-        <div className="mt-3 rounded-xl border border-emerald-400/30 bg-[var(--dw-green-surface)] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 text-[var(--dw-green-mid)]" />
-            <span className="text-[11.5px] font-extrabold text-headline">
-              {coveredSlots.length === 1 ? "One slot is" : "Some slots are"} open because nothing
-              needs to be bought there
-            </span>
-          </div>
-          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-            {coveredSlots.map((u) => (
-              <li
-                key={u.slotKey}
-                className="rounded-lg border border-hairline bg-card/80 px-2.5 py-1.5 text-[10px]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-headline">{u.slotLabel}</span>
-                  <span className="shrink-0 rounded-full border border-[var(--dw-green-mid)]/35 bg-[var(--dw-green-mid)]/10 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-[var(--dw-green-mid)]">
-                    {reasonLabel(u.reason)}
-                  </span>
-                </div>
-                <div className="mt-0.5 text-[9.5px] leading-relaxed text-muted">{u.detail}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {tier.items.length === 0 ? (
-        <div className="mt-4 rounded-card border border-dashed border-hairline-strong bg-subtle p-10 text-center">
-          <TrendingDown className="mx-auto h-8 w-8 text-muted" />
-          <h3 className="mt-3 text-[16px] font-extrabold text-headline">
-            Nothing tracked fits this tier yet
-          </h3>
-          <p className="mx-auto mt-1 max-w-md text-[12px] leading-relaxed text-secondary">
-            Try a different tier, raise the budget, or remove owned-item filters. We would rather
-            show you a gap than invent a product or price.
-          </p>
-        </div>
-      ) : (
-        <>
-          {phase1.length > 0 && (
-            <div className="mt-8">
-              <PhaseHeader
-                phase={1}
-                title="Buy first"
-                subtitle="The essentials this space does not work without."
-                total={tier.phase1Total}
-                count={phase1.length}
-              />
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {phase1.map((item) => renderItem(item))}
+        {/* Picks that are honest but expensive right now */}
+        {tier.cautionCount > 0 && (
+          <div className="setup-note-avoid mt-3 flex items-start gap-3 rounded-card border px-4 py-3">
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--verdict-avoid)]"
+            />
+            <div className="min-w-0 text-[12.5px] leading-relaxed text-body">
+              <strong className="font-extrabold text-[var(--verdict-avoid)]">
+                {tier.cautionCount} {tier.cautionCount === 1 ? "pick is" : "picks are"} priced above
+                what DealSense usually records
+              </strong>
+              <div className="mt-0.5">
+                Those slots stay in the build because the room does not work without them, and every
+                option we track in them is currently Avoid-rated. Each card shows its own recorded
+                low and typical price — buy them last, or wait for the drop.
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {phase2.length > 0 && (
-            <div className="mt-8">
-              <PhaseHeader
-                phase={2}
-                title="Add later"
-                subtitle="Finishing pieces you can spread across paydays."
-                total={tier.phase2Total}
-                count={phase2.length}
+        {configDirty && (
+          <div
+            role="status"
+            className="setup-note-wait mt-3 flex items-start gap-2 rounded-card border px-3 py-2.5 text-[12.5px] font-semibold leading-snug"
+          >
+            <RefreshCw aria-hidden="true" className="setup-wait-ink mt-px h-4 w-4 shrink-0" />
+            <span className="setup-wait-ink">
+              Your selections changed. Generate again to rebuild this setup from current prices.
+            </span>
+          </div>
+        )}
+
+        {applied.customized && (
+          <div className="mt-3 flex flex-col gap-2.5 rounded-card border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-2">
+              <SlidersHorizontal
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dw-green-main)]"
               />
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {phase2.map((item) => renderItem(item))}
+              <div className="min-w-0 text-[12.5px] leading-relaxed text-body">
+                <strong className="font-extrabold text-headline">
+                  Customised build — {Object.keys(applied.applied).length}{" "}
+                  {Object.keys(applied.applied).length === 1 ? "slot is" : "slots are"} no longer the
+                  recommended pick.
+                </strong>{" "}
+                Totals, phases and savings are recalculated from the swapped prices. Swaps live on
+                this screen only; a shared link rebuilds the default picks.
               </div>
             </div>
-          )}
-        </>
-      )}
+            <button
+              type="button"
+              onClick={resetAll}
+              className="setup-focus inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-btn border border-[var(--dw-green-border)] bg-card px-3 text-[12.5px] font-extrabold text-[var(--dw-green-main)] hover:bg-elevated"
+            >
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              Reset to recommended
+            </button>
+          </div>
+        )}
 
-      {/* Action bar */}
-      <div className="relative mt-8 overflow-hidden rounded-card border border-emerald-900/20 bottle p-5 text-white shadow-lift sm:p-6">
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-300/80">
-              {setup.space.replaceAll("_", " ")} · {tier.label}
+        {/* Summary */}
+        <div className="relative mt-4 overflow-hidden rounded-card border border-hairline bg-card shadow-card">
+          <div aria-hidden="true" className="h-[3px] w-full bg-[var(--dw-green-mid)]" />
+          <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div className="min-w-0">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <SummaryStat
+                  label="Total setup cost"
+                  value={formatINR(tier.totalPrice)}
+                  tone="brand"
+                />
+                <SummaryStat
+                  label="Below listed MRP"
+                  value={tier.savingsVsMrp ? formatINR(tier.savingsVsMrp) : "—"}
+                  hint={tier.savingsVsMrp ? undefined : "No MRP recorded for these picks"}
+                />
+                <SummaryStat
+                  label={`Left of ${formatINR(setup.requestedBudget)}`}
+                  value={formatINR(tier.budgetRemaining)}
+                  tone={tier.budgetRemaining < 0 ? "avoid" : "default"}
+                  hint={tier.budgetRemaining < 0 ? "Over your ceiling at this tier" : undefined}
+                />
+                <SummaryStat
+                  label="Slot coverage"
+                  value={`${tier.completeness.filled}/${tier.completeness.slotsTotal}`}
+                  hint={`${tier.completeness.essentialFilled}/${tier.completeness.essentialTotal} essentials`}
+                />
+              </div>
+
+              <PhaseSplit
+                phase1Total={tier.phase1Total}
+                phase2Total={tier.phase2Total}
+                phase1Count={phase1.length}
+                phase2Count={phase2.length}
+              />
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] font-semibold text-secondary">
+                <span className="inline-flex items-center gap-1">
+                  <Layers aria-hidden="true" className="h-3.5 w-3.5" />
+                  {tier.storeCount} {tier.storeCount === 1 ? "store" : "stores"}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{tier.items.length} verified picks</span>
+                {tier.completeness.withHistory > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{tier.completeness.withHistory} with confident history</span>
+                  </>
+                )}
+              </div>
             </div>
-            <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="tabular text-[28px] font-extrabold leading-none">
-                {formatINR(tier.totalPrice)}
-              </span>
-              <span className="text-[11.5px] font-semibold text-emerald-100/75">
-                {tier.items.length} picks across {tier.storeCount}{" "}
-                {tier.storeCount === 1 ? "store" : "stores"}
+
+            <div className="flex items-center gap-4 rounded-card border border-hairline-soft bg-subtle px-4 py-3 lg:min-w-[210px]">
+              <ScoreRing score={tier.setupScore} />
+              <div className="min-w-0">
+                <div className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-secondary">
+                  Setup score
+                </div>
+                <div className="mt-0.5 text-[12.5px] leading-snug text-body">
+                  {tier.setupScore === null
+                    ? "Not scored — nothing real to score yet."
+                    : "Coverage, budget fit, evidence and deal quality."}
+                </div>
+                <div className="mt-1 text-[12px] font-bold text-secondary">
+                  Weighted 40 / 20 / 20 / 20
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {tier.scoreBreakdown && (
+            <details className="group border-t border-hairline-soft">
+              <summary className="setup-focus flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[12.5px] font-extrabold text-secondary marker:hidden hover:text-headline sm:px-5">
+                Score breakdown — auditable, weighted, no hidden factors
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
+                />
+              </summary>
+              <div className="grid gap-2.5 border-t border-hairline-soft bg-subtle px-4 py-4 sm:grid-cols-2 sm:px-5">
+                {SCORE_ROWS.map((row) => {
+                  const value = tier.scoreBreakdown
+                    ? (tier.scoreBreakdown[row.key] as number)
+                    : 0;
+                  return (
+                    <div
+                      key={row.key}
+                      className="rounded-card border border-hairline bg-card px-3 py-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] font-extrabold text-headline">
+                          {row.label}
+                        </span>
+                        <span className="tabular text-[12px] font-bold text-secondary">
+                          {Math.round(value * row.weight)}/{row.weight} pts
+                        </span>
+                      </div>
+                      <div
+                        className="mt-1.5 h-2 overflow-hidden rounded-xs bg-elevated"
+                        role="progressbar"
+                        aria-valuenow={Math.round(value * 100)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={row.label}
+                      >
+                        <div
+                          className="h-full rounded-xs bg-[var(--dw-green-mid)]"
+                          style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}
+                        />
+                      </div>
+                      <div className="mt-1 text-[12px] leading-snug text-secondary">{row.hint}</div>
+                    </div>
+                  );
+                })}
+                <p className="text-[12px] leading-relaxed text-secondary sm:col-span-2">
+                  {tier.scoreBreakdown.note}
+                </p>
+              </div>
+            </details>
+          )}
+        </div>
+
+        {/* Owned-items guard */}
+        {setup.owned.count > 0 && (
+          <div className="mt-3 flex items-start gap-3 rounded-card border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] px-4 py-3">
+            <ShieldCheck
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dw-green-main)]"
+            />
+            <div className="min-w-0 text-[12.5px] leading-relaxed text-body">
+              <strong className="font-extrabold text-headline">
+                {setup.owned.count} {setup.owned.count === 1 ? "item" : "items"} you own kept out
+              </strong>
+              <div className="mt-0.5">
+                You already own: {setup.owned.labels.join(", ")}. We did not estimate what you paid
+                for them; we simply removed those slots and redistributed their budget share.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Honest gaps */}
+        {openGaps.length > 0 && (
+          <div className="setup-note-wait mt-3 rounded-card border px-4 py-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle
+                aria-hidden="true"
+                className="setup-wait-ink mt-0.5 h-4 w-4 shrink-0"
+              />
+              <span className="setup-wait-ink text-[13px] font-extrabold leading-snug">
+                {openGaps.length} {openGaps.length === 1 ? "slot was" : "slots were"} left unfilled —
+                not estimated
               </span>
             </div>
-            <p className="mt-1 max-w-lg text-[10.5px] leading-relaxed text-emerald-100/65">
-              Links run through DealSense&apos;s tracked affiliate redirects. If you buy, we may earn
-              a commission at no extra cost to you. It never changes what we recommend.
+            <p className="mt-1 text-[12.5px] leading-relaxed text-body">
+              A setup is only shown with products DealSense actually tracks at a recorded price. Here
+              is what is missing and why.
+            </p>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {openGaps.map((u) => (
+                <li
+                  key={u.slotKey}
+                  className="rounded-card border border-hairline bg-card px-3 py-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="text-[13px] font-extrabold text-headline">{u.slotLabel}</span>
+                    <span className="setup-wait-ink shrink-0 rounded-xs border border-hairline bg-card px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.03em]">
+                      {reasonLabel(u.reason)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12px] leading-relaxed text-secondary">{u.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Slots that are open because the build does not need them */}
+        {coveredSlots.length > 0 && (
+          <div className="mt-3 rounded-card border border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] px-4 py-3">
+            <div className="flex items-start gap-2">
+              <ShieldCheck
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dw-green-main)]"
+              />
+              <span className="text-[13px] font-extrabold leading-snug text-headline">
+                {coveredSlots.length === 1 ? "One slot is" : "Some slots are"} open because nothing
+                needs to be bought there
+              </span>
+            </div>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {coveredSlots.map((u) => (
+                <li
+                  key={u.slotKey}
+                  className="rounded-card border border-hairline bg-card px-3 py-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="text-[13px] font-extrabold text-headline">{u.slotLabel}</span>
+                    <span className="shrink-0 rounded-xs border border-[var(--dw-green-border)] px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.03em] text-[var(--dw-green-main)]">
+                      {reasonLabel(u.reason)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12px] leading-relaxed text-secondary">{u.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {tier.items.length === 0 ? (
+          <div className="mt-4 rounded-card border border-dashed border-hairline-strong bg-subtle p-8 text-center sm:p-10">
+            <TrendingDown aria-hidden="true" className="mx-auto h-7 w-7 text-secondary" />
+            <h3 className="mt-3 text-[17px] font-extrabold text-headline">
+              Nothing tracked fits this tier yet
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-secondary">
+              Try a different tier, raise the budget, or remove owned-item filters. We would rather
+              show you a gap than invent a product or price.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={copyLink}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/[0.07] px-3 text-[11px] font-bold text-white transition-colors hover:bg-white/[0.14]"
-            >
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Link copied" : "Copy setup link"}
-            </button>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/[0.07] px-3 text-[11px] font-bold text-white transition-colors hover:bg-white/[0.14]"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              WhatsApp
-            </a>
-            <button
-              type="button"
-              onClick={() => setBundleOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3.5 text-[11.5px] font-extrabold text-emerald-900 transition-transform hover:-translate-y-0.5"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Review full bundle
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+        ) : (
+          <>
+            {phase1.length > 0 && (
+              <div className="mt-7">
+                <PhaseHeader
+                  phase={1}
+                  title="Buy first"
+                  subtitle="The essentials this space does not work without."
+                  total={tier.phase1Total}
+                  count={phase1.length}
+                />
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {phase1.map((item) => renderItem(item))}
+                </div>
+              </div>
+            )}
+
+            {phase2.length > 0 && (
+              <div className="mt-7">
+                <PhaseHeader
+                  phase={2}
+                  title="Add later"
+                  subtitle="Finishing pieces you can spread across paydays."
+                  total={tier.phase2Total}
+                  count={phase2.length}
+                />
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {phase2.map((item) => renderItem(item))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Action bar */}
+        <div className="relative mt-7 overflow-hidden rounded-card border border-hairline bg-[#07251c] p-5 text-white shadow-lift sm:p-6">
+          <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-[#34d399]">
+                {setup.space.replaceAll("_", " ")} · {tier.label}
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <span className="tabular text-[28px] font-extrabold leading-none">
+                  {formatINR(tier.totalPrice)}
+                </span>
+                <span className="text-[12.5px] font-semibold text-[#c9ded1]">
+                  {tier.items.length} picks across {tier.storeCount}{" "}
+                  {tier.storeCount === 1 ? "store" : "stores"}
+                </span>
+              </div>
+              <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-[#c9ded1]">
+                Links run through DealSense&apos;s tracked affiliate redirects. If you buy, we may
+                earn a commission at no extra cost to you. It never changes what we recommend.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={copyLink}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-btn border border-[rgba(255,255,255,0.25)] bg-[rgba(255,255,255,0.08)] px-3 text-[12.5px] font-bold text-white transition-colors hover:bg-[rgba(255,255,255,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34d399]"
+              >
+                {copied ? (
+                  <Check aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <Copy aria-hidden="true" className="h-4 w-4" />
+                )}
+                {copied ? "Link copied" : "Copy setup link"}
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-btn border border-[rgba(255,255,255,0.25)] bg-[rgba(255,255,255,0.08)] px-3 text-[12.5px] font-bold text-white transition-colors hover:bg-[rgba(255,255,255,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34d399]"
+              >
+                <MessageCircle aria-hidden="true" className="h-4 w-4" />
+                WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => setBundleOpen(true)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-btn bg-[#f2fbf6] px-3.5 text-[13px] font-extrabold text-[#07251c] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34d399]"
+              >
+                <Layers aria-hidden="true" className="h-4 w-4" />
+                Review full bundle
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <p className="mt-4 text-center text-[9.5px] leading-relaxed text-muted">
-        Prices are the latest values in our record across the stores we track. They are not live
-        checkout quotes. Confirm price, seller and delivery on the store page before paying.
-      </p>
+        <p className="mt-4 text-center text-[12px] leading-relaxed text-secondary">
+          Prices are the latest values in our record across the stores we track. They are not live
+          checkout quotes. Confirm price, seller and delivery on the store page before paying.
+        </p>
+      </div>
 
       <SetupBundleModal
         open={bundleOpen}
@@ -582,6 +681,79 @@ export function SetupResults({
   );
 }
 
+/**
+ * The phase split used to be one clause in a meta row. It is the single most
+ * useful number on the page — what to buy now versus what can wait — so it
+ * gets a bar and both amounts.
+ */
+function PhaseSplit({
+  phase1Total,
+  phase2Total,
+  phase1Count,
+  phase2Count,
+}: {
+  phase1Total: number;
+  phase2Total: number;
+  phase1Count: number;
+  phase2Count: number;
+}) {
+  const sum = phase1Total + phase2Total;
+  if (sum <= 0) return null;
+  const p1 = Math.max(0, Math.min(100, (phase1Total / sum) * 100));
+  const p2 = Math.max(0, 100 - p1);
+
+  return (
+    <div className="mt-3.5 rounded-card border border-hairline-soft bg-subtle px-3 py-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-secondary">
+          Split your spend
+        </span>
+        <span className="text-[12px] font-semibold text-secondary">
+          Phase 1 now, Phase 2 across later paydays
+        </span>
+      </div>
+      <div
+        className="mt-2 flex h-2.5 w-full overflow-hidden rounded-xs bg-elevated"
+        role="img"
+        aria-label={`Phase 1 is ${formatINR(phase1Total)} across ${phase1Count} items; Phase 2 is ${formatINR(phase2Total)} across ${phase2Count} items.`}
+      >
+        {p1 > 0 && (
+          <span className="h-full bg-[var(--dw-green-mid)]" style={{ width: `${p1}%` }} />
+        )}
+        {p2 > 0 && <span className="h-full bg-hairline-strong" style={{ width: `${p2}%` }} />}
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="inline-flex items-baseline gap-1.5">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 translate-y-[-1px] rounded-xs bg-[var(--dw-green-mid)]"
+          />
+          <span className="text-[12px] font-bold text-headline">Phase 1</span>
+          <span className="tabular text-[13px] font-extrabold text-headline">
+            {formatINR(phase1Total)}
+          </span>
+          <span className="text-[12px] font-semibold text-secondary">
+            {phase1Count} {phase1Count === 1 ? "item" : "items"}
+          </span>
+        </span>
+        <span className="inline-flex items-baseline gap-1.5">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 translate-y-[-1px] rounded-xs bg-hairline-strong"
+          />
+          <span className="text-[12px] font-bold text-headline">Phase 2</span>
+          <span className="tabular text-[13px] font-extrabold text-headline">
+            {formatINR(phase2Total)}
+          </span>
+          <span className="text-[12px] font-semibold text-secondary">
+            {phase2Count} {phase2Count === 1 ? "item" : "items"}
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function SummaryStat({
   label,
   value,
@@ -590,25 +762,27 @@ function SummaryStat({
 }: {
   label: string;
   value: string;
-  tone?: "default" | "brand" | "red";
+  tone?: "default" | "brand" | "avoid";
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-hairline-soft bg-subtle px-3 py-2.5">
-      <div className="text-[9px] font-extrabold uppercase leading-tight tracking-[0.06em] text-muted">
+    <div className="rounded-card border border-hairline-soft bg-subtle px-3 py-2.5">
+      <div className="text-[12px] font-extrabold uppercase leading-tight tracking-[0.04em] text-secondary">
         {label}
       </div>
       <div
         className={cn(
-          "tabular mt-0.5 text-[17px] font-extrabold leading-tight",
-          tone === "brand" && "text-[var(--dw-green-mid)]",
-          tone === "red" && "text-[var(--verdict-avoid)]",
+          "tabular mt-1 text-[18px] font-extrabold leading-tight",
+          tone === "brand" && "text-[var(--dw-green-main)]",
+          tone === "avoid" && "text-[var(--verdict-avoid)]",
           tone === "default" && "text-headline",
         )}
       >
         {value}
       </div>
-      {hint && <div className="mt-0.5 text-[9px] font-semibold leading-tight text-muted">{hint}</div>}
+      {hint && (
+        <div className="mt-0.5 text-[12px] font-semibold leading-tight text-secondary">{hint}</div>
+      )}
     </div>
   );
 }
@@ -617,11 +791,20 @@ function ScoreRing({ score }: { score: number | null }) {
   const r = 21;
   const c = 2 * Math.PI * r;
   const pct = score === null ? 0 : Math.max(0, Math.min(100, score));
-  const color = score === null ? "#94a3b8" : pct >= 70 ? "#0b8f5e" : pct >= 50 ? "#0284c7" : "#d97706";
+  // Large graphic, so the mid green is allowed here; the two lower bands use
+  // the verdict tokens rather than a raw sky blue and amber.
+  const color =
+    score === null
+      ? "var(--border-strong)"
+      : pct >= 70
+        ? "var(--dw-green-mid)"
+        : pct >= 50
+          ? "var(--verdict-fair)"
+          : "var(--verdict-wait)";
 
   return (
-    <div className="relative grid h-[66px] w-[66px] shrink-0 place-items-center">
-      <svg viewBox="0 0 52 52" className="h-full w-full -rotate-90" aria-hidden>
+    <div className="relative grid h-[68px] w-[68px] shrink-0 place-items-center">
+      <svg viewBox="0 0 52 52" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="26" cy="26" r={r} fill="none" stroke="var(--border-card)" strokeWidth="4" />
         <circle
           cx="26"
@@ -637,10 +820,10 @@ function ScoreRing({ score }: { score: number | null }) {
         />
       </svg>
       <div className="absolute text-center">
-        <div className="tabular text-[15px] font-extrabold leading-none text-headline">
+        <div className="tabular text-[17px] font-extrabold leading-none text-headline">
           {score === null ? "—" : score}
         </div>
-        <div className="text-[7px] font-bold uppercase tracking-wider text-muted">/100</div>
+        <div className="text-[12px] font-bold leading-tight text-secondary">/100</div>
       </div>
     </div>
   );
@@ -660,29 +843,32 @@ function PhaseHeader({
   count: number;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 border-b border-hairline pb-3">
-      <div>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-hairline pb-3">
+      <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.1em]",
+              "inline-flex shrink-0 items-center rounded-xs border px-2 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.06em]",
               phase === 1
-                ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-mid)]"
+                ? "border-[var(--dw-green-border)] bg-[var(--dw-green-surface)] text-[var(--dw-green-main)]"
                 : "border-hairline bg-elevated text-secondary",
             )}
           >
             Phase {phase}
           </span>
-          <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-headline">{title}</h3>
+          <h3 className="text-[18px] font-extrabold tracking-[-0.02em] text-headline">{title}</h3>
         </div>
-        <p className="mt-1 text-[11.5px] text-secondary">{subtitle}</p>
+        <p className="mt-1 text-[12.5px] leading-snug text-secondary">{subtitle}</p>
       </div>
       <div className="text-right">
-        <div className="tabular text-[14px] font-extrabold text-headline">{formatINR(total)}</div>
-        <div className="text-[9.5px] font-semibold text-muted">
+        <div className="tabular text-[16px] font-extrabold leading-none text-headline">
+          {formatINR(total)}
+        </div>
+        <div className="mt-1 text-[12px] font-semibold text-secondary">
           {count} {count === 1 ? "item" : "items"}
         </div>
       </div>
     </div>
   );
 }
+
